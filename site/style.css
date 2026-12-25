@@ -169,3 +169,4 @@ footer h3{color:var(--ink)}
 #step{flex:1 1 200px;height:44px;accent-color:var(--red)}
 #step-text{flex-basis:100%;max-width:none;min-height:3em}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.traveler{pointer-events:none}.traveler rect{fill:#40211c;stroke:#fff;stroke-width:1.5}.traveler circle{fill:var(--gold);stroke:var(--gold-edge);stroke-width:1.5}
