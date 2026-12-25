@@ -1,0 +1,11 @@
+{
+  "name": "nba-belt",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "update": "node scripts/update-data.mjs",
+    "test": "node --test",
+    "bundle": "node scripts/bundle.mjs",
+    "start": "python3 -m http.server 8000 --directory site"
+  }
+}

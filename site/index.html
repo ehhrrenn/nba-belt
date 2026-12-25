@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The NBA Belt</title>
+<meta name="claude:search" content="Tracks the NBA Belt, a boxing-style lineal title that passes to whoever beats the current holder. Shows the belt's path through the season on a timeline, and for any team its reigns, title shots, stats and the upcoming games where it could win the belt. Blue hero with a gold championship belt.">
+<meta name="description" content="Who has the NBA Belt, how it got there, and when your team can win it.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="hero">
+  <div class="wrap top">
+    <h1>The NBA Belt</h1>
+    <p id="premise">Beat the team that has it and it’s yours. The champs start the season with it.</p>
+  </div>
+  <div class="belt" id="belt"></div>
+  <div class="wrap"><p class="status" id="status" aria-live="polite">Loading the season…</p></div>
+</header>
+
+<main hidden id="main">
+  <section class="wrap" aria-labelledby="path-h">
+    <h2 id="path-h">The path so far</h2>
+    <p class="lede" id="path-lede"></p>
+    <div class="key" id="key"></div>
+    <div class="chart" id="chart" tabindex="0" role="group" aria-label="Timeline of belt holders. The same information is in the table below."></div>
+    <details>
+      <summary>Every belt game</summary>
+      <div class="scroll"><table id="log"></table></div>
+    </details>
+  </section>
+
+  <section class="team" aria-labelledby="team-h">
+    <div class="wrap">
+      <div class="pick">
+        <h2 id="team-h"></h2>
+        <label for="team">Team <select id="team"></select></label>
+      </div>
+      <p class="lede" id="team-lede"></p>
+      <dl class="tape" id="tape"></dl>
+      <div class="cols">
+        <div><h3>Reigns</h3><div id="reigns"></div></div>
+        <div><h3>Title shots</h3><div id="shots"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap" aria-labelledby="next-h">
+    <h2 id="next-h"></h2>
+    <p class="lede" id="next-lede"></p>
+    <div class="cards" id="cards"></div>
+    <h3 id="bars-h"></h3>
+    <p class="note" id="bars-note"></p>
+    <div class="bars" id="bars"></div>
+    <div class="scroll"><table id="future"></table></div>
+    <button type="button" id="more" hidden></button>
+  </section>
+
+  <section class="wrap" aria-labelledby="all-h">
+    <h2 id="all-h">All 30 teams</h2>
+    <p class="lede">Pick a team to see its history and its path to the belt.</p>
+    <div class="scroll"><table id="all"></table></div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>The NBA Belt was pitched by reader Amado DeHoyos and introduced by Shea Serrano in <a href="https://afterreview.substack.com/p/week-9-introducing-the-nba-belt">After Review</a>. This is a fan project, not affiliated with either or with the NBA.</p>
+    <p>Only regular-season games count. Win chances come from a simple strength rating built from this season’s scores and home court. It doesn’t know about injuries or trades. A night held runs from the date a team wins the belt to the date it loses it.</p>
+    <p id="updated"></p>
+  </div>
+</footer>
+<div id="tip" role="status" hidden></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
