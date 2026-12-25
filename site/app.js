@@ -74,6 +74,7 @@ function tvText(p, g) {
 function drawBout() {
   const t = titleGames(belt);
   $('bout').hidden = !t;
+  document.querySelector('#menu a[href="#bout"]').hidden = !t;
   if (!t) return;
   const { next: g, challenger: c } = t, h = belt.holder, p = season.preview?.[g.id], odds = p?.odds;
   const homeP = homeWinChance(g, elo), keep = g.home === h ? homeP : 1 - homeP;
@@ -211,6 +212,8 @@ function drawTeam() {
   const s = teamStats(belt, team, today), T = The(team);
   $('team-h').textContent = full(team);
   $('team').value = team;
+  $('menu-team').textContent = `${nick(team)} history`;
+  $('menu-next').textContent = belt.holder === team ? `How ${the(team)} keep it` : `When ${the(team)} can win it`;
   let l;
   if (s.isHolder) l = `${T} have the belt right now. This is ${s.reigns.length === 1 ? 'their first reign' : `reign number ${s.reigns.length}`} of the season.`;
   else if (s.reigns.length) l = `${T} last held the belt on ${fmtDate(s.reigns.at(-1).to)}, ${plural(s.nightsSince, 'night')} ago, when ${the(s.reigns.at(-1).lostTo)} took it.`;
@@ -372,6 +375,35 @@ function hover(e) {
   } else tip(e, '');
 }
 
+function wireMenu() {
+  const btn = $('menu-btn'), menu = $('menu'), links = [...menu.querySelectorAll('a')];
+  const target = a => document.querySelector(a.getAttribute('href'));
+  const toggle = open => {
+    menu.hidden = !open;
+    btn.setAttribute('aria-expanded', open);
+    if (!open) return;
+    // Mark the section being read: the last one to have reached the header.
+    const shown = links.filter(a => !a.hidden);
+    const atEnd = innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
+    const here = atEnd ? shown.at(-1) : shown.filter(a => target(a).getBoundingClientRect().top <= innerHeight * 0.3).at(-1);
+    for (const a of links) a === here ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current');
+  };
+  btn.addEventListener('click', () => toggle(menu.hidden));
+  menu.addEventListener('click', e => {
+    const a = e.target.closest('a');
+    if (!a) return;
+    e.preventDefault(); // the address bar's # holds the selected team
+    toggle(false);
+    const el = target(a), focus = el.querySelector('h2') ?? el;
+    if (a.hash === '#top') scrollTo({ top: 0, behavior: 'instant' }); else el.scrollIntoView({ behavior: 'instant' });
+    focus.tabIndex = -1;
+    focus.focus({ preventScroll: true });
+  });
+  document.addEventListener('click', e => { if (!$('bar').contains(e.target)) toggle(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { toggle(false); btn.focus(); } });
+  $('bar').addEventListener('focusout', e => { if (e.relatedTarget && !$('bar').contains(e.relatedTarget)) toggle(false); });
+}
+
 /** Work everything out again from `season`. */
 function setup() {
   for (const g of season.games) {
@@ -424,6 +456,7 @@ async function start() {
   $('team').innerHTML = Object.keys(season.teams).sort((a, b) => (full(a) < full(b) ? -1 : 1)).map(t => `<option value="${esc(t)}">${esc(full(t))}</option>`).join('');
   $('updated').textContent = `${season.season} season. Schedule and scores from ${season.source}, updated ${new Date(season.updatedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}.`;
   $('main').hidden = false;
+  wireMenu();
   drawBelt(); drawBout();
   let saved; try { saved = localStorage.getItem('belt-team'); } catch {}
   const fromHash = () => location.hash.slice(1).toUpperCase();
