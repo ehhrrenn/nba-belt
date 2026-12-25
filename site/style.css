@@ -145,3 +145,6 @@ h4{margin:16px 0 0;font-size:15px;font-weight:700}h4+.route{margin-top:9px}
 #menu a:focus-visible{outline-offset:-3px}#menu a[aria-current]:focus-visible{outline-color:#1f0b07}
 h2:focus,.hero:focus{outline:none}
 footer h2{color:var(--ink);margin-bottom:14px}
+footer h3{color:var(--ink)}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:30px 44px;margin-block:28px 32px}
+.how p+p,.how ul+p{margin-top:10px}.how ul{margin:8px 0 0;padding-left:20px}.how li+li{margin-top:5px}

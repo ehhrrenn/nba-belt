@@ -100,8 +100,33 @@
 <footer id="about" aria-labelledby="about-h">
   <div class="wrap">
     <h2 id="about-h">How it works</h2>
+    <p>Last season’s champion starts with the belt. Whoever beats the holder takes it, and only regular-season games count. A night held runs from the date a team wins the belt to the date it loses it.</p>
+    <div class="how">
+      <div>
+        <h3>Win chances start with team ratings</h3>
+        <p>Every team starts the season with the same rating. After each game, the winner takes points from the loser:</p>
+        <ul>
+          <li>An upset moves more points than an expected win.</li>
+          <li>A blowout moves more than a close game, with less credit when a heavy favorite runs up the score.</li>
+          <li>The home team gets a small boost. Two equal teams come out at about 55% for the home side and 45% for the visitors.</li>
+        </ul>
+        <p>The gap between two ratings, plus that home boost, gives each team’s chance to win. This is an Elo rating, the same idea used to rank chess players.</p>
+        <p>It only knows scores. It can’t see injuries, trades, rest days or who’s sitting out. In a test on this season’s games from November 9 to December 25, using only earlier results, it picked the winner 62% of the time.</p>
+      </div>
+      <div>
+        <h3>Then betting odds take over</h3>
+        <p>When ESPN posts a moneyline for the next title game, or for either game that could follow it, that game switches from the ratings to the odds. That usually happens on game day. The note under the two teams’ chances says which one is in use.</p>
+        <p>The odds are the better guide because bookmakers and bettors react to news the ratings can’t see, like a star being ruled out that afternoon. Games further out don’t have odds yet, so they stay on the ratings.</p>
+        <p>A moneyline has the bookmaker’s cut built in, so the two sides add up to more than 100%. The site scales them back down. For example, −250 and +205 work out to 71.4% and 32.8%, or 104.2% in total. Scaled to 100%, that’s 69% and 31%.</p>
+        <p>The chances stop moving at tipoff. During a game they show the last odds posted before it, not the live score.</p>
+      </div>
+      <div>
+        <h3>From one game to the whole season</h3>
+        <p>To see where the belt could go, the site walks through every game left on the schedule. Each time a possible holder plays, it splits that team’s chance of having the belt between the two teams, based on who’s likely to win.</p>
+        <p>That gives the chance each later game is for the belt, and the chance a team wins it by season’s end. When odds change the next game, all of those numbers change with it.</p>
+      </div>
+    </div>
     <p>The NBA Belt was pitched by reader Amado DeHoyos and introduced by Shea Serrano in <a href="https://afterreview.substack.com/p/week-9-introducing-the-nba-belt">After Review</a>. This is a fan project, not affiliated with either or with the NBA.</p>
-    <p>Only regular-season games count. Win chances come from a simple strength rating built from this season’s scores and home court. It doesn’t know about injuries or trades. When a sportsbook has posted a moneyline for the next title game, that sets the chances for that game instead. A night held runs from the date a team wins the belt to the date it loses it.</p>
     <p id="updated"></p>
   </div>
 </footer>
