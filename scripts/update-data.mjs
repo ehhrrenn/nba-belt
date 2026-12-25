@@ -2,7 +2,7 @@
 // Source: ESPN's public scoreboard.
 import { readFile, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
-import { replay, titleGames } from '../site/belt.js';
+import { replay, titleGames, ratings, carryOver } from '../site/belt.js';
 import { SCOREBOARD, gameFrom, previewFrom, mergePreview } from '../site/espn.js';
 
 // Who starts each season with the belt: the previous season's champion.
@@ -31,20 +31,33 @@ async function getJson(url) {
   return res.json();
 }
 
-async function fromEspn() {
-  const [y, m] = easternDate(new Date()).split('-').map(Number);
-  const start = m >= 8 ? y : y - 1;
+const label = start => `${start}-${String(start + 1).slice(2)}`;
+
+/** Every regular-season game of the season that began in the autumn of `start`. */
+async function fromEspn(start) {
   const months = [[start, 10], [start, 11], [start, 12], [start + 1, 1], [start + 1, 2], [start + 1, 3], [start + 1, 4]];
-  const events = new Map();
   // ESPN takes a whole month (YYYYMM) but rejects date ranges.
-  const pages = await Promise.all(months.map(([yy, mm]) => getJson(`${SCOREBOARD}?limit=1000&dates=${yy}${String(mm).padStart(2, '0')}`)));
-  for (const page of pages) for (const e of page.events) events.set(e.id, e);
+  const pages = await Promise.all(months.map(([y, m]) => getJson(`${SCOREBOARD}?limit=1000&dates=${y}${String(m).padStart(2, '0')}`)));
+  const events = new Map(pages.flatMap(p => p.events).map(e => [String(e.id), e]));
   const games = [...events.values()].map(gameFrom).filter(g => g && TEAMS[g.home] && TEAMS[g.away]);
-  return { season: `${start}-${String(start + 1).slice(2)}`, games, events };
+  return { season: label(start), games, events };
+}
+
+/** Opening ratings, from how the previous two seasons went. */
+async function startingRatings(start) {
+  let carried;
+  for (const y of [start - 2, start - 1]) {
+    const { games } = await fromEspn(y);
+    if (games.length < 1000) throw new Error(`Only ${games.length} games found for ${label(y)}; can't set starting ratings.`);
+    carried = carryOver(ratings({ teams: TEAMS, games, start: carried }));
+  }
+  return carried;
 }
 
 async function main() {
-  const data = await fromEspn(), source = 'ESPN';
+  const [y, m] = easternDate(new Date()).split('-').map(Number);
+  const first = m >= 8 ? y : y - 1;
+  const data = await fromEspn(first), source = 'ESPN';
   const champion = CHAMPIONS[data.season];
   if (!champion) throw new Error(`No champion set for ${data.season}. Add last season's champion to CHAMPIONS in scripts/update-data.mjs.`);
   if (data.games.length < 1100) throw new Error(`Only ${data.games.length} games from ${source}; refusing to overwrite good data.`);
@@ -59,9 +72,10 @@ async function main() {
     if (g) preview[g.id] = mergePreview(old?.preview?.[g.id], previewFrom(data.events.get(g.id)));
     delete preview[g?.id]?.live; // the page fetches live scores itself
   }
+  const start = old?.season === data.season && old.start ? old.start : await startingRatings(first);
   const same = k => JSON.stringify(old?.[k]) === JSON.stringify({ games: data.games, preview }[k]);
-  if (same('games') && same('preview')) return console.log('No changes.');
-  const head = JSON.stringify({ season: data.season, champion, source, updatedAt: new Date().toISOString(), teams, preview }, null, 1);
+  if (same('games') && same('preview') && old.start) return console.log('No changes.');
+  const head = JSON.stringify({ season: data.season, champion, source, updatedAt: new Date().toISOString(), teams, start, preview }, null, 1);
   // One game per line keeps the daily diffs readable.
   const body = data.games.map(g => '  ' + JSON.stringify(g)).join(',\n');
   await writeFile(OUT, head.slice(0, -2) + `,\n "games": [\n${body}\n ]\n}\n`);

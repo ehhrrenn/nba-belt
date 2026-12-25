@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import { replay, teamStats, outlook, daysBetween, titleGames, teamForm, homeWinChance } from '../site/belt.js';
+import { replay, teamStats, outlook, daysBetween, titleGames, teamForm, homeWinChance, ratings, carryOver } from '../site/belt.js';
 import { previewFrom, lineChance, mergePreview, gameFrom } from '../site/espn.js';
 
 const g = (date, away, home, as = null, hs = null) => ({ id: date + home, date, tip: date + 'T23:00:00Z', home, away, hs, as });
@@ -26,7 +26,7 @@ test('replay stops at an unfinished belt game', () => {
 });
 
 test('odds follow every branch', () => {
-  const s = mk([g('2026-01-01', 'B', 'A'), g('2026-01-02', 'C', 'B'), g('2026-01-03', 'D', 'C'), g('2026-01-04', 'D', 'A')].map(x => ({ ...x, neutral: true })));
+  const s = mk([g('2026-01-01', 'B', 'A'), g('2026-01-03', 'C', 'B'), g('2026-01-05', 'D', 'C'), g('2026-01-07', 'D', 'A')].map(x => ({ ...x, neutral: true })));
   const o = outlook(s, replay(s), 'D'); // level teams on neutral courts: every game is 50/50
   assert.deepEqual(o.opportunities.map(x => x.opponent), ['C', 'A']);
   near(o.opportunities[0].chance, 0.25);
@@ -43,6 +43,15 @@ test('title games follow each possible winner', () => {
   const b = replay(mk([g('2026-01-01', 'B', 'A'), g('2026-01-02', 'C', 'D'), g('2026-01-03', 'C', 'B'), g('2026-01-04', 'D', 'A')]));
   const t = titleGames(b);
   assert.deepEqual([t.next.date, t.challenger, t.ifKept.date, t.ifTaken.date], ['2026-01-01', 'B', '2026-01-04', '2026-01-03']);
+});
+
+test('ratings carry over, and tired teams are worse', () => {
+  assert.ok(carryOver({ A: 1600 }).A > 1500 && carryOver({ A: 1600 }).A < 1600);
+  const s = mk([g('2026-01-01', 'B', 'C'), g('2026-01-02', 'B', 'A'), g('2026-01-05', 'B', 'A')]);
+  const even = ratings(s), strong = ratings({ ...s, start: { A: 1600 } });
+  const [, tired, rested] = s.games;
+  assert.ok(homeWinChance(tired, even) > homeWinChance(rested, even)); // visitors on a back-to-back
+  assert.ok(homeWinChance(rested, strong) > homeWinChance(rested, even));
 });
 
 test('team form', () => {
