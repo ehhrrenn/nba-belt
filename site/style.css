@@ -148,3 +148,24 @@ footer h2{color:var(--ink);margin-bottom:14px}
 footer h3{color:var(--ink)}
 .how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:30px 44px;margin-block:28px 32px}
 .how p+p,.how ul+p{margin-top:10px}.how ul{margin:8px 0 0;padding-left:20px}.how li+li{margin-top:5px}
+
+/* Map */
+.map-h{margin:34px 0 6px}
+.map{border:1px solid var(--line);background:light-dark(#dfe7f6,#141c33);overflow:hidden}
+.map svg{display:block}
+.map .land{fill:light-dark(#fff,#2a2631)}.map .abroad{fill:light-dark(#f3f1f4,#221f29)}
+.map .border{fill:none;stroke:light-dark(#d5cfd8,#403a48);stroke-width:1;vector-effect:non-scaling-stroke}
+.trip path{fill:none;stroke:var(--leather);stroke-opacity:.75}.trip .head{fill:var(--leather);stroke:none}
+.trip.now path{stroke:var(--red);stroke-opacity:1}.trip.now .head{fill:var(--red)}
+.trip path.trip-hit{stroke:transparent;stroke-width:14;fill:none}
+.city .held{fill:var(--leather);stroke:var(--bg);stroke-width:2}.city.on .held{fill:var(--red)}
+.city .has{fill:none;stroke:var(--gold);stroke-width:4}
+.city text{font:750 13px Archivo,sans-serif;fill:var(--bg)}
+.map .spot{fill:var(--soft);fill-opacity:.55}.map .spot.on{fill:var(--red);fill-opacity:1}
+.map .name{font:700 14px Archivo,sans-serif;fill:var(--ink);stroke:light-dark(#fff,#2a2631);stroke-width:3.5;paint-order:stroke;stroke-linejoin:round;pointer-events:none}
+.map .name .sub{font-weight:500;font-size:13px}.map .name.on{fill:var(--red)}
+.steps{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-top:14px}
+#play{font:600 16px Archivo,sans-serif;color:var(--ink);background:var(--bg);border:2px solid var(--ink);border-radius:4px;min-height:46px;width:142px;cursor:pointer}
+#step{flex:1 1 200px;height:44px;accent-color:var(--red)}
+#step-text{flex-basis:100%;max-width:none;min-height:3em}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
