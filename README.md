@@ -1,1 +1,31 @@
-# nba-belt
+# The NBA Belt
+
+Last season's champion starts with the belt. Beat the team that has it and it's yours, until the playoffs start.
+
+The site shows the belt's path through the season, each team's reigns and title shots, and when any team can next play for it. The idea was pitched by Amado DeHoyos and introduced by Shea Serrano in [After Review](https://afterreview.substack.com/p/week-9-introducing-the-nba-belt).
+
+## Run it
+
+    npm run update   # fetch the latest schedule and scores
+    npm test
+    npm start        # http://localhost:8000
+
+Needs Node 22 and Python 3. There are no packages to install.
+
+## Put it online
+
+1. Merge to `main`.
+2. In the repository's Settings, open Pages and set Source to GitHub Actions.
+
+`.github/workflows/site.yml` then deploys on every push, and refreshes the scores through the evening and each morning.
+
+## How it works
+
+- `site/belt.js` replays the season to find every reign, then works out where the belt can go next. It walks the remaining schedule once, splitting the belt's odds between the two teams in each game, so the chances are exact for the given win probabilities.
+- Win probabilities come from an Elo rating built from this season's scores, with home court. Injuries and trades aren't considered.
+- `scripts/update-data.mjs` writes `site/data/season.json` from ESPN's public scoreboard.
+- The tests check the replay against the belt games listed in the column through December 22, 2026.
+
+## Each new season
+
+Add the reigning champion to `CHAMPIONS` in `scripts/update-data.mjs`. The update stops with a reminder if it's missing.
