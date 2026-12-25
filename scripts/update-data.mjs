@@ -2,13 +2,13 @@
 // Source: ESPN's public scoreboard.
 import { readFile, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
+import { replay, titleGames } from '../site/belt.js';
+import { SCOREBOARD, gameFrom, previewFrom, mergePreview } from '../site/espn.js';
 
 // Who starts each season with the belt: the previous season's champion.
 export const CHAMPIONS = { '2026-27': 'NYK' };
 
 const OUT = new URL('../site/data/season.json', import.meta.url);
-const ESPN = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard';
-const ESPN_CODES = { GS: 'GSW', NO: 'NOP', NY: 'NYK', SA: 'SAS', UTAH: 'UTA', WSH: 'WAS' };
 
 export const TEAMS = {
   ATL: ['Atlanta', 'Hawks', 'E'], BOS: ['Boston', 'Celtics', 'E'], BKN: ['Brooklyn', 'Nets', 'E'],
@@ -31,34 +31,16 @@ async function getJson(url) {
   return res.json();
 }
 
-export function parseEspn(json, label) {
-  const code = t => ESPN_CODES[t.abbreviation] ?? t.abbreviation;
-  const games = [];
-  for (const e of json.events) {
-    const c = e.competitions[0];
-    if (e.season?.type !== 2 || c.status.type.name === 'STATUS_POSTPONED') continue;
-    if (/championship/i.test(c.notes?.[0]?.headline ?? '')) continue; // Cup final
-    const h = c.competitors.find(x => x.homeAway === 'home'), a = c.competitors.find(x => x.homeAway === 'away');
-    if (!TEAMS[code(h.team)] || !TEAMS[code(a.team)]) continue;
-    const final = c.status.type.completed;
-    games.push({
-      id: String(e.id), date: easternDate(e.date), tip: new Date(e.date).toISOString(), home: code(h.team), away: code(a.team),
-      hs: final ? Number(h.score) : null, as: final ? Number(a.score) : null,
-      ...(c.neutralSite ? { neutral: true } : {}),
-    });
-  }
-  return { season: label, games };
-}
-
 async function fromEspn() {
   const [y, m] = easternDate(new Date()).split('-').map(Number);
   const start = m >= 8 ? y : y - 1;
   const months = [[start, 10], [start, 11], [start, 12], [start + 1, 1], [start + 1, 2], [start + 1, 3], [start + 1, 4]];
   const events = new Map();
   // ESPN takes a whole month (YYYYMM) but rejects date ranges.
-  const pages = await Promise.all(months.map(([yy, mm]) => getJson(`${ESPN}?limit=1000&dates=${yy}${String(mm).padStart(2, '0')}`)));
+  const pages = await Promise.all(months.map(([yy, mm]) => getJson(`${SCOREBOARD}?limit=1000&dates=${yy}${String(mm).padStart(2, '0')}`)));
   for (const page of pages) for (const e of page.events) events.set(e.id, e);
-  return parseEspn({ events: [...events.values()] }, `${start}-${String(start + 1).slice(2)}`);
+  const games = [...events.values()].map(gameFrom).filter(g => g && TEAMS[g.home] && TEAMS[g.away]);
+  return { season: `${start}-${String(start + 1).slice(2)}`, games, events };
 }
 
 async function main() {
@@ -70,8 +52,16 @@ async function main() {
   const teams = Object.fromEntries(Object.entries(TEAMS).map(([k, [city, name, conf]]) => [k, { city, name, conf }]));
 
   const old = await readFile(OUT, 'utf8').then(JSON.parse, () => null);
-  if (old && JSON.stringify(old.games) === JSON.stringify(data.games)) return console.log('No changes.');
-  const head = JSON.stringify({ season: data.season, champion, source, updatedAt: new Date().toISOString(), teams }, null, 1);
+  // Preview details for the next belt game and the two that could follow it.
+  const t = titleGames(replay({ champion, games: data.games }));
+  const preview = {};
+  for (const g of t ? [t.next, t.ifKept, t.ifTaken] : []) {
+    if (g) preview[g.id] = mergePreview(old?.preview?.[g.id], previewFrom(data.events.get(g.id)));
+    delete preview[g?.id]?.live; // the page fetches live scores itself
+  }
+  const same = k => JSON.stringify(old?.[k]) === JSON.stringify({ games: data.games, preview }[k]);
+  if (same('games') && same('preview')) return console.log('No changes.');
+  const head = JSON.stringify({ season: data.season, champion, source, updatedAt: new Date().toISOString(), teams, preview }, null, 1);
   // One game per line keeps the daily diffs readable.
   const body = data.games.map(g => '  ' + JSON.stringify(g)).join(',\n');
   await writeFile(OUT, head.slice(0, -2) + `,\n "games": [\n${body}\n ]\n}\n`);

@@ -72,6 +72,31 @@ export function teamStats(belt, team, today) {
   };
 }
 
+/** The next belt game, and the belt game that follows it for each possible winner. */
+export function titleGames(belt) {
+  const after = (t, i) => belt.remaining.slice(i).find(g => involves(g, t) && !isFinal(g)) ?? null;
+  const next = after(belt.holder, 0);
+  if (!next) return null;
+  const challenger = opponentOf(next, belt.holder), i = belt.remaining.indexOf(next) + 1;
+  return { next, challenger, ifKept: after(belt.holder, i), ifTaken: after(challenger, i) };
+}
+
+/** Record, form and scoring for one team. */
+export function teamForm(season, team) {
+  const played = [...season.games].sort(byTip).filter(g => involves(g, team) && isFinal(g));
+  const won = g => winnerOf(g) === team;
+  const record = list => { const w = list.filter(won).length; return `${w}–${list.length - w}`; };
+  let run = 0;
+  while (run < played.length && won(played.at(-1 - run)) === won(played.at(-1))) run++;
+  const mean = f => (played.length ? played.reduce((n, g) => n + f(g), 0) / played.length : 0);
+  return {
+    record: record(played), last10: record(played.slice(-10)),
+    home: record(played.filter(g => g.home === team)), away: record(played.filter(g => g.away === team)),
+    streak: run ? `${won(played.at(-1)) ? 'Won' : 'Lost'} ${run}` : 'None',
+    scored: mean(g => (g.home === team ? g.hs : g.as)), allowed: mean(g => (g.home === team ? g.as : g.hs)),
+  };
+}
+
 const HOME_EDGE = 35; // Elo points, about a 55% win chance between equal teams
 const K = 20;
 const expected = d => 1 / (1 + 10 ** (-d / 400));
@@ -95,6 +120,7 @@ export function ratings(season) {
 
 export function homeWinChance(g, r) {
   if (isFinal(g)) return g.hs > g.as ? 1 : 0;
+  if (g.line != null) return g.line; // a betting line, where there is one, knows about injuries
   return expected(r[g.home] + (g.neutral ? 0 : HOME_EDGE) - r[g.away]);
 }
 

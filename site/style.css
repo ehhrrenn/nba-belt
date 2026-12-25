@@ -107,3 +107,25 @@ footer{border-top:1px solid var(--line);padding-block:30px 44px;font-size:15px;c
   .main svg{animation:set .7s cubic-bezier(.2,1.3,.4,1) both}@keyframes set{from{transform:scale(1.25);opacity:0}}
 }
 h4{margin:16px 0 0;font-size:15px;font-weight:700}h4+.route{margin-top:9px}
+
+/* Next title game: champion in the red corner, challenger in the blue */
+.bout{--champ:#c01c27;--chal:#1c46b4;padding-top:clamp(32px,5vw,54px)}
+.bout-head{text-align:center}.bout-head p{margin:10px auto 0;font-size:18px}
+.bout-head .tv b{font-weight:750}
+.live{display:inline-block;background:var(--ink);color:var(--bg);font-weight:700;padding:6px 14px;border-radius:4px}.live[hidden]{display:none}
+.corners{display:grid;grid-template-columns:1fr 1fr;margin-top:28px;color:#fff}
+.corner{padding:clamp(18px,3vw,34px) clamp(16px,4vw,56px)}
+.corner:first-child{background:var(--champ);text-align:right}.corner:last-child{background:var(--chal)}
+.corner button{all:unset;cursor:pointer;font:400 clamp(18px,4.4vw,50px)/1.05 var(--display);display:block;margin-block:4px 6px}
+.corner:first-child button{margin-left:auto}
+.corner button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.corner p{font-weight:600}.corner .pc{font:400 clamp(44px,9vw,96px)/1 var(--display);margin-top:16px}
+.odds-bar{display:flex;gap:4px;height:14px;background:var(--bg);padding-top:4px}
+.odds-bar i{display:block}.odds-bar i:first-child{background:var(--champ)}.odds-bar i:last-child{background:var(--chal)}
+.source{margin:14px auto 34px;text-align:center}
+.bout-body{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:34px 56px;margin-bottom:40px}
+.versus{table-layout:fixed}.versus td,.versus th{text-align:center;white-space:normal;padding:9px 4px}
+.versus td{font-weight:700;font-size:17px}.versus thead th{color:var(--ink)}.versus tbody th{font-weight:500}
+.gap{margin-top:30px}
+.after .card{border-color:var(--gold)}.after .card.alt{border-color:var(--line)}
+.after{margin-block:14px 0}

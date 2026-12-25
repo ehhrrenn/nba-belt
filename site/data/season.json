@@ -2,7 +2,7 @@
  "season": "2026-27",
  "champion": "NYK",
  "source": "ESPN",
- "updatedAt": "2026-12-25T21:13:55.949Z",
+ "updatedAt": "2026-12-25T21:42:54.734Z",
  "teams": {
   "ATL": {
    "city": "Atlanta",
@@ -153,6 +153,48 @@
    "city": "Washington",
    "name": "Wizards",
    "conf": "E"
+  }
+ },
+ "preview": {
+  "401910196": {
+   "venue": "Rocket Arena",
+   "city": "Cleveland",
+   "tv": {
+    "national": [],
+    "home": [
+     "DAZN CLE"
+    ],
+    "away": [
+     "MNMT"
+    ]
+   },
+   "odds": null
+  },
+  "401910208": {
+   "venue": "TD Garden",
+   "city": "Boston",
+   "tv": {
+    "national": [
+     "NBC"
+    ],
+    "home": [],
+    "away": []
+   },
+   "odds": null
+  },
+  "401910221": {
+   "venue": "Scotiabank Arena",
+   "city": "Toronto",
+   "tv": {
+    "national": [
+     "NBA TV"
+    ],
+    "home": [],
+    "away": [
+     "MNMT"
+    ]
+   },
+   "odds": null
   }
  },
  "games": [

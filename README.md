@@ -26,6 +26,8 @@ Needs Node 22 and Python 3. There are no packages to install.
 - `scripts/update-data.mjs` writes `site/data/season.json` from ESPN's public scoreboard.
 - The tests check the replay against the belt games listed in the column through December 22, 2026.
 
+- `site/espn.js` reads ESPN's lines, TV listings and live scores. The page also calls ESPN directly, so the next title game stays current between scheduled updates. When a moneyline is posted, it replaces the rating for that game.
+
 ## Each new season
 
 Add the reigning champion to `CHAMPIONS` in `scripts/update-data.mjs`. The update stops with a reminder if it's missing.
