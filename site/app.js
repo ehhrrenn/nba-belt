@@ -1,5 +1,6 @@
 import { replay, teamStats, outlook, ratings, reignNights, opponentOf, winnerOf, daysBetween, titleGames, teamForm, homeWinChance } from './belt.js';
 import { SCOREBOARD, gameFrom, previewFrom, mergePreview, lineChance } from './espn.js';
+import { land, borders, neighbors, cities } from './map.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -206,6 +207,163 @@ function drawLog() {
     [...belt.bouts].reverse().map(b => `<tr class="${b.holder === team || b.challenger === team ? 'on' : ''}"><td>${withDay(b.game.date)}</td><td>${teamBtn(b.holder)}</td><td>${teamBtn(b.challenger)}</td><td>${b.changed ? `<b>${esc(city(b.winner))} takes it</b>` : 'Defended'}, ${score(b.game)}</td></tr>`).join('') + '</tbody>';
 }
 
+/* ---------- map ---------- */
+
+// Where the map is in the season, counted in reigns. 3.4 is partway from the fourth reign to the fifth; null is the latest.
+let step = null, playing = false, frame = 0, mapBase = '';
+const TRAVEL = 0.68; // share of each step spent moving; the rest is the new holder's circle growing
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ease = t => t * t * (3 - 2 * t);
+// Which side of its circle each label sits on, so neighbors don't collide.
+const LABEL = { NYK: 'tr', BKN: 'r', PHI: 'r', WAS: 'b', BOS: 'r', CHA: 'r', MIA: 'r', ORL: 'r', TOR: 't', CLE: 'b', DET: 'l', ATL: 'b', IND: 'b', LAL: 't', LAC: 'b', SAC: 't', MIL: 't' };
+const miles = (a, b) => {
+  const [x1, y1, x2, y2] = [...cities[a].lonlat, ...cities[b].lonlat].map(v => (v * Math.PI) / 180);
+  return 7918 * Math.asin(Math.sqrt(Math.sin((y2 - y1) / 2) ** 2 + Math.cos(y1) * Math.cos(y2) * Math.sin((x2 - x1) / 2) ** 2));
+};
+
+function drawMap() {
+  const all = belt.reigns, last = all.length - 1, spot = Math.min(step ?? last, last);
+  // `at` is the reign being shown or arriving, `gone` how far the belt has traveled to it, `grown` how much of it has passed.
+  const at = Math.ceil(spot - 1e-6), part = at - spot > 1e-6 ? 1 - (at - spot) : 1;
+  const gone = ease(Math.min(1, part / TRAVEL)), grown = Math.max(0, (part - TRAVEL) / (1 - TRAVEL)), moving = gone < 1;
+  const seen = all.slice(0, moving ? at : at + 1), now = all[at];
+  const nights = r => reignNights(r, today);
+  const sum = new Map();
+  seen.forEach((r, i) => { const s = sum.get(r.team) ?? { nights: 0, times: 0 }; s.nights += nights(r) * (i === at ? grown : 1); s.times++; sum.set(r.team, s); });
+
+  // Frame every city the belt has reached this season, whatever step is showing, so the map holds still.
+  const W = $('map').clientWidth, small = W < 620, H = Math.round(small ? W * 1.12 : Math.min(660, W * 0.62));
+  const held = [...new Set(all.map(r => r.team))], pts = held.map(t => cities[t].at);
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const padX = small ? 60 : 130, padY = small ? 34 : 56;
+  const k = Math.min((W - 2 * padX) / Math.max(200, x1 - x0), (H - 2 * padY) / Math.max(200, y1 - y0));
+  const ox = W / 2 - (k * (x0 + x1)) / 2, oy = H / 2 - (k * (y0 + y1)) / 2;
+  const pos = t => {
+    const [x, y] = cities[t].at, n = { NYK: [-3, -4], BKN: [6, 6], LAL: [4, -5], LAC: [-4, 6] }[t] ?? [0, 0];
+    return [ox + x * k + n[0], oy + y * k + n[1]];
+  };
+  const most = Math.max(1, ...held.map(t => all.filter(r => r.team === t).reduce((n, r) => n + nights(r), 0)));
+  const lo = small ? 8 : 10, hi = small ? 17 : 27;
+  const radius = t => {
+    const full = Math.sqrt(lo * lo + (hi * hi - lo * lo) * (sum.get(t).nights / most));
+    // A first-time holder's circle opens up from its dot.
+    return t === now.team && !moving && sum.get(t).times === 1 ? 3 + (full - 3) * Math.min(1, grown * 2.5) : full;
+  };
+
+  // One curve per direction between two cities; it gets thicker each time the belt makes that trip.
+  const trips = new Map();
+  seen.forEach((r, i) => { if (r.wonFrom) { const id = r.wonFrom + r.team; const x = trips.get(id) ?? { from: r.wonFrom, to: r.team, on: [] }; x.on.push(i); trips.set(id, x); } });
+  const curve = (from, to) => {
+    const [ax, ay] = pos(from), [bx, by] = pos(to), dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy) || 1;
+    const bend = Math.max(10, len * 0.2), cx = (ax + bx) / 2 - (dy / len) * bend, cy = (ay + by) / 2 + (dx / len) * bend;
+    return { ax, ay, bx, by, cx, cy, dx, dy };
+  };
+  let lines = '';
+  for (const x of trips.values()) {
+    const { ax, ay, bx, by, cx, cy, dx, dy } = curve(x.from, x.to);
+    // The arrowhead sits at the middle of the curve and points the way the belt went.
+    const mx = (ax + 2 * cx + bx) / 4, my = (ay + 2 * cy + by) / 4, ang = (Math.atan2(dy, dx) * 180) / Math.PI;
+    const cur = step != null && !moving && x.on.includes(at), w = 1.6 + 1.6 * (x.on.length - 1), a = 4 + w;
+    const d = `M${ax.toFixed(1)} ${ay.toFixed(1)}Q${cx.toFixed(1)} ${cy.toFixed(1)} ${bx.toFixed(1)} ${by.toFixed(1)}`;
+    lines += `<g class="trip${cur ? ' now' : ''}"><path d="${d}" stroke-width="${cur ? w + 1.5 : w}"/><path class="head" transform="translate(${mx.toFixed(1)} ${my.toFixed(1)}) rotate(${ang.toFixed(1)})" d="M${a} 0L${-a * 0.7} ${-a * 0.75}V${a * 0.75}z"/><path class="hit trip-hit" data-trip="${x.on.join(' ')}" d="${d}"/></g>`;
+  }
+
+  let traveler = '';
+  if (moving) {
+    // The part of the curve covered so far, with the belt at its tip.
+    const { ax, ay, bx, by, cx, cy } = curve(now.wonFrom, now.team), t = gone, mix = (a, b) => a + (b - a) * t;
+    const qx = mix(ax, cx), qy = mix(ay, cy), px = mix(qx, mix(cx, bx)), py = mix(qy, mix(cy, by)), z = small ? 0.8 : 1.1;
+    lines += `<g class="trip now"><path stroke-width="3.5" d="M${ax.toFixed(1)} ${ay.toFixed(1)}Q${qx.toFixed(1)} ${qy.toFixed(1)} ${px.toFixed(1)} ${py.toFixed(1)}"/></g>`;
+    traveler = `<g class="traveler" transform="translate(${px.toFixed(1)} ${py.toFixed(1)}) scale(${z})"><rect x="-23" y="-6" width="46" height="12" rx="3"/><circle cx="-15" r="5"/><circle cx="15" r="5"/><circle r="10"/></g>`;
+  }
+
+  let dots = '';
+  for (const t of Object.keys(cities)) if (!sum.has(t)) {
+    const [x, y] = pos(t);
+    dots += `<circle class="spot${t === team ? ' on' : ''}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${t === team ? 5 : 3}"/><circle class="hit" data-spot="${t}" data-team="${t}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9"/>`;
+  }
+  let labels = '';
+  for (const t of [...sum.keys()].sort((a, b) => radius(b) - radius(a))) {
+    const [x, y] = pos(t), r = radius(t), s = sum.get(t), side = LABEL[t] ?? 'l';
+    dots += `<g class="city${t === team ? ' on' : ''}">${t === now.team && !moving ? `<circle class="has" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(r + 4).toFixed(1)}"/>` : ''}<circle class="held" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}"/><text x="${x.toFixed(1)}" y="${(y + 4.6).toFixed(1)}" text-anchor="middle">${s.times}</text></g><circle class="hit" data-city="${t}" data-team="${t}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${Math.max(r, 12).toFixed(1)}"/>`;
+    const gap = r + (t === now.team && !moving ? 9 : 6), lines2 = small ? [t] : [city(t), plural(Math.round(s.nights), 'night')];
+    const right = side === 'r' || side === 'tr', tx = right ? x + gap : side === 'l' ? x - gap : x, anchor = right ? 'start' : side === 'l' ? 'end' : 'middle';
+    const ty = side === 't' ? y - gap - (lines2.length - 1) * 15 : side === 'b' ? y + gap + 11 : y + 4.5 - (lines2.length - 1) * 7.5 - (side === 'tr' ? 10 : 0);
+    labels += `<text class="name${t === team ? ' on' : ''}" x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="${anchor}">${lines2.map((l, i) => `<tspan x="${tx.toFixed(1)}" dy="${i ? 15 : 0}"${i ? ' class="sub"' : ''}>${esc(l)}</tspan>`).join('')}</text>`;
+  }
+  // The outlines are heavy and hold still, so only redraw them when the frame changes.
+  const place = `translate(${ox.toFixed(1)} ${oy.toFixed(1)}) scale(${k.toFixed(4)})`, base = `${W} ${H} ${place}`;
+  if (base !== mapBase) {
+    mapBase = base;
+    $('map').innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Map of the belt’s path between team cities. The same handoffs are listed in Every belt game above."><g transform="${place}"><path class="abroad" d="${neighbors}"/><path class="land" d="${land}"/><path class="border" d="${borders}"/></g><g id="map-live"></g></svg>`;
+  }
+  $('map-live').innerHTML = lines + dots + labels + traveler;
+
+  const far = seen.reduce((n, r) => n + (r.wonFrom ? miles(r.wonFrom, r.team) : 0), 0) + (moving ? gone * miles(now.wonFrom, now.team) : 0);
+  const total = all.reduce((n, r) => n + (r.wonFrom ? miles(r.wonFrom, r.team) : 0), 0);
+  const hops = all.filter(r => r.wonFrom).sort((a, b) => miles(b.wonFrom, b.team) - miles(a.wonFrom, a.team));
+  const round = n => (Math.round(n / 10) * 10).toLocaleString('en-US');
+  $('map-lede').textContent = hops.length ? `Measured from team city to team city, the belt has gone about ${round(total)} miles this season. Its longest trip was ${city(hops[0].wonFrom)} to ${city(hops[0].team)}, about ${round(miles(hops[0].wonFrom, hops[0].team))} miles.` : 'The belt hasn’t left home yet this season.';
+  $('step').max = last; $('step').value = spot;
+  const text = `${fmtDate(now.from)}: ${now.wonFrom ? `${The(now.team)} take it from ${the(now.wonFrom)}` : `${The(now.team)} start with it as champions`}, and ${now.to ? `keep it ${plural(nights(now), 'night')}` : `still have it after ${plural(nights(now), 'night')}`}. About ${round(far)} miles so far.`;
+  $('step-text').textContent = text;
+  if (!moving) $('step').setAttribute('aria-valuetext', text);
+  $('play').textContent = playing ? 'Pause' : 'Play the path';
+}
+
+function stopMap() { cancelAnimationFrame(frame); clearTimeout(frame); playing = false; }
+
+/** Glide to a point in the season, `pace` milliseconds per reign. */
+function glide(to, pace, done) {
+  cancelAnimationFrame(frame);
+  if (calm()) { step = to; drawMap(); done?.(); return; }
+  let before = performance.now();
+  const tick = t => {
+    const by = Math.min(t - before, 100) / pace, gap = to - step;
+    before = t;
+    step = Math.abs(gap) <= by ? to : step + Math.sign(gap) * by;
+    if (step === to) { drawMap(); done?.(); } else { drawMap(); frame = requestAnimationFrame(tick); }
+  };
+  frame = requestAnimationFrame(tick);
+}
+
+function play() {
+  const last = belt.reigns.length - 1;
+  playing = true;
+  const finish = () => { playing = false; drawMap(); };
+  if (step == null || step >= last) step = 0;
+  drawMap();
+  if (!last) return finish();
+  if (!calm()) return glide(last, 1500, finish);
+  // With reduced motion, show one handoff at a time instead.
+  const next = () => { step = Math.floor(step) + 1; if (step >= last) return finish(); drawMap(); frame = setTimeout(next, 1300); };
+  frame = setTimeout(next, 1300);
+}
+
+function wireMap() {
+  const ic = (w, b) => `<svg width="${w}" height="20" viewBox="0 0 ${w} 20" aria-hidden="true">${b}</svg>`;
+  $('map-key').innerHTML = `<span class="city">${ic(20, '<circle class="held" cx="10" cy="10" r="9"/><text x="10" y="14.5" text-anchor="middle">3</text>')}Times they’ve had the belt</span>
+    <span class="city">${ic(46, '<circle class="held" cx="7" cy="10" r="5"/><circle class="held" cx="31" cy="10" r="9.5"/>')}Bigger circle, more nights</span>
+    <span class="trip">${ic(34, '<path d="M1 14Q17 2 33 14" stroke-width="1.6"/><path class="head" d="M23 8L14 3.5V12.5z"/>')}Belt changed hands (thicker if it happened again)</span>
+    <span class="city">${ic(22, '<circle class="has" cx="11" cy="10" r="8.5"/>')}Has it at this point</span>`;
+  const slider = $('step');
+  slider.addEventListener('input', () => { stopMap(); step = Number(slider.value); drawMap(); });
+  // Letting go mid-trip finishes the nearest one.
+  slider.addEventListener('change', () => { if (step != null && step % 1) glide(Math.round(step), 700); });
+  slider.addEventListener('keydown', e => {
+    const last = belt.reigns.length - 1, here = step ?? last;
+    const to = { ArrowRight: Math.floor(here) + 1, ArrowUp: Math.floor(here) + 1, ArrowLeft: Math.ceil(here) - 1, ArrowDown: Math.ceil(here) - 1, PageUp: Math.floor(here) + 4, PageDown: Math.ceil(here) - 4, Home: 0, End: last }[e.key];
+    if (to == null) return;
+    e.preventDefault();
+    stopMap();
+    const end = Math.max(0, Math.min(last, to));
+    step = here;
+    if (Math.abs(end - here) <= 1) glide(end, 900); else { step = end; drawMap(); }
+  });
+  $('play').addEventListener('click', () => { if (playing) { stopMap(); drawMap(); } else { stopMap(); play(); } });
+}
+
 /* ---------- selected team ---------- */
 
 function drawTeam() {
@@ -341,7 +499,7 @@ function drawAll() {
 
 /* ---------- wiring ---------- */
 
-function render() { drawPath(); drawLog(); drawTeam(); drawNext(); drawAll(); }
+function render() { drawPath(); drawLog(); drawMap(); drawTeam(); drawNext(); drawAll(); }
 
 function choose(t, { scroll = false, store = true } = {}) {
   if (!season.teams[t]) return;
@@ -368,6 +526,13 @@ function hover(e) {
   document.querySelectorAll('.bar.on').forEach(b => b.classList.remove('on'));
   if (d.reign) tip(e, reignText(belt.reigns[d.reign]));
   else if (d.bout) { const b = belt.bouts[d.bout]; tip(e, `<b>${esc(full(team))}</b><br>Lost a title shot ${esc(vs(b.game, team))}, ${score(b.game)}, on ${fmtDate(b.game.date)}`); }
+  else if (d.city) {
+    const s = teamStats(belt, d.city, today);
+    tip(e, `<b>${esc(full(d.city))}</b><br>Had the belt ${s.reigns.length === 1 ? 'once' : `${s.reigns.length} times`} for ${plural(s.nights, 'night')}<br>${s.reigns.map(r => `${fmtDate(r.from)} to ${r.to ? fmtDate(r.to) : 'now'}`).join('<br>')}`);
+  } else if (d.trip) {
+    const rs = d.trip.split(' ').map(i => belt.reigns[i]);
+    tip(e, `<b>${esc(city(rs[0].wonFrom))} to ${esc(city(rs[0].team))}</b><br>${rs.map(r => `${fmtDate(r.from)}, ${score(r.wonIn)}`).join('<br>')}<br>About ${Math.round(miles(rs[0].wonFrom, rs[0].team))} miles`);
+  } else if (d.spot) tip(e, `<b>${esc(full(d.spot))}</b><br>Hasn’t had the belt ${step == null || step >= belt.reigns.length - 1 ? 'this season' : 'yet at this point'}`);
   else if (d.op) {
     const o = look(team).opportunities[d.op];
     document.querySelector(`.bar[data-i="${d.op}"]`)?.classList.add('on');
@@ -468,7 +633,7 @@ async function start() {
   $('team').innerHTML = Object.keys(season.teams).sort((a, b) => (full(a) < full(b) ? -1 : 1)).map(t => `<option value="${esc(t)}">${esc(full(t))}</option>`).join('');
   $('updated').textContent = `${season.season} season. Schedule and scores from ${season.source}, updated ${new Date(season.updatedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}.`;
   $('main').hidden = false;
-  wireMenu();
+  wireMenu(); wireMap();
   drawBelt(); drawBout();
   let saved; try { saved = localStorage.getItem('belt-team'); } catch {}
   const fromHash = () => location.hash.slice(1).toUpperCase();
@@ -482,7 +647,7 @@ async function start() {
   $('more').addEventListener('click', () => { showAll = !showAll; drawNext(); });
   document.addEventListener('click', e => {
     const t = e.target.closest?.('[data-team]'), k = e.target.closest?.('[data-sort]');
-    if (t) choose(t.dataset.team, { scroll: !t.closest('#chart') });
+    if (t) choose(t.dataset.team, { scroll: !t.closest('#chart, #map') });
     if (k) {
       const key = k.dataset.sort;
       sort = { key, dir: sort.key === key ? -sort.dir : key === 'name' || key === 'next' ? 1 : -1 };
@@ -494,6 +659,6 @@ async function start() {
   document.addEventListener('pointerdown', hover);
   addEventListener('scroll', () => tip(null, ''), { passive: true });
   let w = innerWidth;
-  addEventListener('resize', () => { if (innerWidth !== w) { w = innerWidth; drawPath(); drawNext(); } });
+  addEventListener('resize', () => { if (innerWidth !== w) { w = innerWidth; drawPath(); drawMap(); drawNext(); } });
 }
 start();

@@ -26,7 +26,7 @@
 </header>
 <div class="hero" id="top">
   <div class="wrap">
-    <p id="premise">Beat the team that has it and it’s yours. The champs start the season with it.</p>
+    <p id="premise">The reigning champs start with the belt. Beat the team that has it and it’s yours.</p>
   </div>
   <div class="belt" id="belt"></div>
   <div class="wrap"><p class="status" id="status" aria-live="polite">Loading the season…</p></div>
@@ -62,6 +62,16 @@
       <summary>Every belt game</summary>
       <div class="scroll"><table id="log"></table></div>
     </details>
+    <h3 class="map-h">City to city</h3>
+    <p id="map-lede"></p>
+    <div class="key" id="map-key"></div>
+    <div class="map" id="map"></div>
+    <div class="steps">
+      <button type="button" id="play">Play the path</button>
+      <label class="sr" for="step">Point in the season</label>
+      <input type="range" id="step" min="0" step="any">
+      <p id="step-text"></p>
+    </div>
   </section>
 
   <section class="team" id="history" aria-labelledby="team-h">
