@@ -417,13 +417,24 @@ function setup() {
   if (today < belt.games[0].date) today = belt.games[0].date;
 }
 
+let lastCheck = null;
+function showCheck(ok) {
+  if (ok) lastCheck = new Date();
+  const at = lastCheck?.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  $('checked').hidden = false;
+  $('checked').textContent = ok ? `Live updates are working. Last checked ESPN ${at}.`
+    : at ? `Last checked ESPN ${at}. The latest try didn’t go through, so this page will try again soon.`
+    : 'Live updates aren’t working right now because ESPN didn’t answer. You’re seeing the saved scores and lines.';
+}
+
 /** Ask ESPN for fresh lines, TV and scores. Without it, the saved data still stands. */
 async function refresh() {
-  let changed = false;
+  let changed = false, asked = false, ok = true;
   try {
     for (let pass = 0; pass < 6; pass++) {
       const t = titleGames(belt);
       if (!t) break;
+      asked = true;
       const dates = [...new Set([t.next, t.ifKept, t.ifTaken].filter(Boolean).map(g => g.date))];
       const days = await Promise.all(dates.map(d => fetch(`${SCOREBOARD}?limit=100&dates=${d.replaceAll('-', '')}`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })));
       const byId = new Map(season.games.map(g => [g.id, g]));
@@ -438,7 +449,8 @@ async function refresh() {
       setup();
       if (titleGames(belt)?.next === t.next) break; // otherwise it just finished: follow the belt
     }
-  } catch {}
+  } catch { ok = false; }
+  if (asked) showCheck(ok);
   if (changed) { const y = $('chart').scrollLeft; drawBelt(); drawBout(); render(); $('chart').scrollLeft = y; }
   // Check every minute once the game has tipped off, otherwise every ten.
   const g = titleGames(belt)?.next;
