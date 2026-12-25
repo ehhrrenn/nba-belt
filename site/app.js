@@ -1,4 +1,5 @@
-import { replay, teamStats, outlook, ratings, reignNights, opponentOf, daysBetween } from './belt.js';
+import { replay, teamStats, outlook, ratings, reignNights, opponentOf, winnerOf, daysBetween, titleGames, teamForm, homeWinChance } from './belt.js';
+import { SCOREBOARD, gameFrom, previewFrom, mergePreview, lineChance } from './espn.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -52,10 +53,83 @@ function drawBelt() {
     next.map((g, i) => side(opponentOf(g, h), fmtDate(g.date), `${i ? 'After that' : 'Next challenger'}: ${full(opponentOf(g, h))}, ${fmtDate(g.date)}`, i === 1)).join('');
 
   const won = now.wonFrom ? `${The(h)} took it from ${the(now.wonFrom)} on ${fmtDate(now.from)}` : `${The(h)} have had it since opening night`;
-  const g = next[0];
-  const o = g && look(h).defenses[0];
   $('status').textContent = won + (now.defenses.length ? ` and have defended it ${plural(now.defenses.length, 'time')}. ` : '. ') +
-    (g ? `Next up: ${vs(g, h)} on ${withDay(g.date)}, and the chance the belt changes hands is ${pct(1 - o.win)}.` : 'The regular season is over, so they keep it.');
+    (next.length ? '' : 'The regular season is over, so they keep it.');
+}
+
+/* ---------- next title game ---------- */
+
+const list = a => a.join(', ').replace(/, ([^,]*)$/, ' and $1');
+const signed = n => (n > 0 ? '+' + n : n === 0 ? 'Even' : String(n).replace('-', '−'));
+const when = g => new Date(g.tip).toLocaleString('en-US', { weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+
+function tvText(p, g) {
+  const tv = p?.tv, all = tv ? [...tv.national, ...tv.home, ...tv.away] : [];
+  if (!all.length) return '<b>TV not announced yet</b>';
+  if (tv.national.length) return `<b>On national TV: ${esc(list(tv.national))}</b>`;
+  const local = [[g.home, tv.home], [g.away, tv.away]].filter(x => x[1].length).map(([t, n]) => `${list(n)} (${city(t)})`);
+  return `<b>Not on national TV.</b> Local: ${esc(local.join(', '))}`;
+}
+
+function drawBout() {
+  const t = titleGames(belt);
+  $('bout').hidden = !t;
+  document.querySelector('#menu a[href="#bout"]').hidden = !t;
+  if (!t) return;
+  const { next: g, challenger: c } = t, h = belt.holder, p = season.preview?.[g.id], odds = p?.odds;
+  const homeP = homeWinChance(g, elo), keep = g.home === h ? homeP : 1 - homeP;
+  // Round once so the two sides always add up to 100%.
+  const kp = Math.min(99, Math.max(1, Math.round(keep * 100)));
+  $('bout-when').textContent = `${when(g)}${p?.venue ? `, at ${p.venue} in ${p.city}` : `, in ${city(g.home)}`}`;
+  $('bout-tv').innerHTML = tvText(p, g);
+  $('bout-live').hidden = !p?.live;
+  if (p?.live) $('bout-live').textContent = `Live, ${p.live.clock}: ${nick(g.away)} ${p.live.away}, ${nick(g.home)} ${p.live.home}`;
+
+  const F = { [h]: teamForm(season, h), [c]: teamForm(season, c) };
+  const corner = (tm, role, n, verb) => `<div class="corner"><p>${role}</p><button type="button" data-team="${esc(tm)}">${esc(nick(tm))}</button><p>${esc(city(tm))}, ${F[tm].record}</p><p class="pc">${n}%</p><p>${verb}</p></div>`;
+  $('corners').innerHTML = corner(h, 'Has the belt', kp, 'chance to keep it') + corner(c, 'Challenger', 100 - kp, 'chance to take it');
+  $('odds-bar').innerHTML = `<i style="width:${kp}%"></i><i style="width:${100 - kp}%"></i>`;
+  $('bout-source').textContent = g.line != null
+    ? `Chances ${p?.live ? 'before tipoff, ' : ''}from the ${odds.book} moneyline, with the bookmaker’s cut taken out.`
+    : 'Chances from this site’s team ratings. They’ll switch to the betting line once one is posted.';
+
+  const S = { [h]: teamStats(belt, h, today), [c]: teamStats(belt, c, today) };
+  const rows = [
+    ['Record', x => F[x].record],
+    ['At home / away', x => `${F[x].home} / ${F[x].away}`],
+    ['Last 10', x => F[x].last10],
+    ['Streak', x => F[x].streak],
+    ['Points scored', x => F[x].scored.toFixed(1)],
+    ['Points allowed', x => F[x].allowed.toFixed(1)],
+    ['Nights with the belt', x => S[x].nights],
+    ['Title shots won', x => `${S[x].shotsWon} of ${S[x].shots.length}`],
+  ];
+  $('versus').innerHTML = `<thead><tr><th scope="col">${esc(nick(h))}</th><td></td><th scope="col">${esc(nick(c))}</th></tr></thead><tbody>${rows.map(([l, f]) => `<tr><td>${esc(f(h))}</td><th scope="row">${l}</th><td>${esc(f(c))}</td></tr>`).join('')}</tbody>`;
+
+  if (odds) {
+    const side = x => (x === g.home ? 'home' : 'away');
+    const ml = x => (odds[side(x)] == null ? 'Not posted' : signed(odds[side(x)]));
+    const sp = x => (odds.spread == null ? 'Not posted' : odds.spread === 0 ? 'Pick’em' : signed(x === g.home ? odds.spread : -odds.spread));
+    $('lines').innerHTML = `<table class="versus"><thead><tr><th scope="col">${esc(nick(h))}</th><td></td><th scope="col">${esc(nick(c))}</th></tr></thead><tbody>
+      <tr><td>${esc(ml(h))}</td><th scope="row">Moneyline</th><td>${esc(ml(c))}</td></tr>
+      <tr><td>${esc(sp(h))}</td><th scope="row">Spread</th><td>${esc(sp(c))}</td></tr>
+      <tr><td colspan="3">${odds.total == null ? 'Over/under not posted' : `Over/under ${esc(odds.total)}`}</td></tr></tbody></table><p class="note" style="margin-top:8px">Lines from ${esc(odds.book)}, via ESPN.</p>`;
+  } else {
+    $('lines').innerHTML = '<p>No line yet. The moneyline, spread and over/under usually show up on game day, and this page picks them up on its own.</p>';
+  }
+
+  const met = season.games.filter(x => x.hs != null && [x.home, x.away].includes(h) && [x.home, x.away].includes(c));
+  $('met').innerHTML = met.length ? `<ol class="list">${met.map(x => `<li><strong><b>${fmtDate(x.date)}: ${esc(The(winnerOf(x)))} won ${score(x)}</b></strong><span>In ${esc(city(x.home))}${belt.bouts.some(b => b.game === x) ? ', for the belt' : ''}</span></li>`).join('')}</ol>` : '<p>This is their first meeting.</p>';
+
+  const branch = [[h, t.ifKept, kp, 'keep it'], [c, t.ifTaken, 100 - kp, 'take it']].filter(b => b[1]).sort((a, b) => b[2] - a[2]);
+  const tvShort = x => tvText(season.preview?.[x.id], x);
+  if (branch.length === 2 && branch[0][1] === branch[1][1]) {
+    $('after-h').textContent = 'The title game after that';
+    $('after').innerHTML = `<div class="card"><p>They play again next, so this one’s for the belt whoever wins:</p><p class="big">${esc(withDay(branch[0][1].date))} in ${esc(city(branch[0][1].home))}</p><p>${tvShort(branch[0][1])}</p></div>`;
+  } else {
+    $('after-h').textContent = branch.length ? 'The title game after that' : '';
+    $('after').innerHTML = branch.map(([w, x, n, verb], i) => `<div class="card${i ? ' alt' : ''}"><h3>${i ? 'Otherwise' : 'Most likely'}, ${n}%</h3><p class="big">${esc(nick(x.away))} at ${esc(nick(x.home))}, ${esc(withDay(x.date))}</p><p>If ${esc(the(w))} ${verb}. ${tvShort(x)}</p></div>`).join('');
+  }
 }
 
 /* ---------- timeline ---------- */
@@ -138,6 +212,8 @@ function drawTeam() {
   const s = teamStats(belt, team, today), T = The(team);
   $('team-h').textContent = full(team);
   $('team').value = team;
+  $('menu-team').textContent = `${nick(team)} history`;
+  $('menu-next').textContent = belt.holder === team ? `How ${the(team)} keep it` : `When ${the(team)} can win it`;
   let l;
   if (s.isHolder) l = `${T} have the belt right now. This is ${s.reigns.length === 1 ? 'their first reign' : `reign number ${s.reigns.length}`} of the season.`;
   else if (s.reigns.length) l = `${T} last held the belt on ${fmtDate(s.reigns.at(-1).to)}, ${plural(s.nightsSince, 'night')} ago, when ${the(s.reigns.at(-1).lostTo)} took it.`;
@@ -250,17 +326,17 @@ const COLS = [
   ['name', 'Team'], ['nights', 'Nights held'], ['reigns', 'Reigns'], ['defenses', 'Defenses'],
   ['shots', 'Title shots'], ['next', 'Earliest shot'], ['odds', 'Win it by season’s end'],
 ];
-let rows;
+let allRows;
 function drawAll() {
-  rows ??= Object.keys(season.teams).map(t => {
+  allRows ??= Object.keys(season.teams).map(t => {
     const s = teamStats(belt, t, today), o = look(t), d = o.defenses[0];
     return { t, name: city(t), nights: s.nights, reigns: s.reigns.length, defenses: s.defenses, shots: s.shots.length, won: s.shotsWon, holder: s.isHolder,
       next: s.isHolder ? '' : o.earliest?.game.date ?? '9999', opp: o.earliest, odds: s.isHolder ? 2 : o.winsIt, def: d };
   });
   const { key, dir } = sort;
-  rows.sort((a, b) => (a[key] < b[key] ? -dir : a[key] > b[key] ? dir : b.nights - a.nights || b.defenses - a.defenses || b.shots - a.shots || (a.name < b.name ? -1 : 1)));
+  allRows.sort((a, b) => (a[key] < b[key] ? -dir : a[key] > b[key] ? dir : b.nights - a.nights || b.defenses - a.defenses || b.shots - a.shots || (a.name < b.name ? -1 : 1)));
   $('all').innerHTML = `<thead><tr>${COLS.map(([k, l], i) => `<th class="${i ? i === 5 ? '' : 'n' : 'name'}"${k === key ? ` aria-sort="${dir < 0 ? 'descending' : 'ascending'}"` : ''}><button type="button" data-sort="${k}">${l}</button></th>`).join('')}</tr></thead><tbody>` +
-    rows.map(r => `<tr class="${r.t === team ? 'on' : ''}"><td class="name">${teamBtn(r.t)}</td><td class="n">${r.nights}</td><td class="n">${r.reigns}</td><td class="n">${r.defenses}</td><td class="n">${r.won}/${r.shots}</td><td>${r.holder ? 'Has it now' : r.opp ? `${fmtDate(r.next)} ${esc(vs(r.opp.game, r.t))}` : 'None left'}</td><td class="n">${r.holder ? 'Has it' : pct(r.odds)}</td></tr>`).join('') + '</tbody>';
+    allRows.map(r => `<tr class="${r.t === team ? 'on' : ''}"><td class="name">${teamBtn(r.t)}</td><td class="n">${r.nights}</td><td class="n">${r.reigns}</td><td class="n">${r.defenses}</td><td class="n">${r.won}/${r.shots}</td><td>${r.holder ? 'Has it now' : r.opp ? `${fmtDate(r.next)} ${esc(vs(r.opp.game, r.t))}` : 'None left'}</td><td class="n">${r.holder ? 'Has it' : pct(r.odds)}</td></tr>`).join('') + '</tbody>';
 }
 
 /* ---------- wiring ---------- */
@@ -299,6 +375,76 @@ function hover(e) {
   } else tip(e, '');
 }
 
+function wireMenu() {
+  const btn = $('menu-btn'), menu = $('menu'), links = [...menu.querySelectorAll('a')];
+  const target = a => document.querySelector(a.getAttribute('href'));
+  const toggle = open => {
+    menu.hidden = !open;
+    btn.setAttribute('aria-expanded', open);
+    if (!open) return;
+    // Mark the section being read: the last one to have reached the header.
+    const shown = links.filter(a => !a.hidden);
+    const atEnd = innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
+    const here = atEnd ? shown.at(-1) : shown.filter(a => target(a).getBoundingClientRect().top <= innerHeight * 0.3).at(-1);
+    for (const a of links) a === here ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current');
+  };
+  btn.addEventListener('click', () => toggle(menu.hidden));
+  menu.addEventListener('click', e => {
+    const a = e.target.closest('a');
+    if (!a) return;
+    e.preventDefault(); // the address bar's # holds the selected team
+    toggle(false);
+    const el = target(a), focus = el.querySelector('h2') ?? el;
+    if (a.hash === '#top') scrollTo({ top: 0, behavior: 'instant' }); else el.scrollIntoView({ behavior: 'instant' });
+    focus.tabIndex = -1;
+    focus.focus({ preventScroll: true });
+  });
+  document.addEventListener('click', e => { if (!$('bar').contains(e.target)) toggle(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { toggle(false); btn.focus(); } });
+  $('bar').addEventListener('focusout', e => { if (e.relatedTarget && !$('bar').contains(e.relatedTarget)) toggle(false); });
+}
+
+/** Work everything out again from `season`. */
+function setup() {
+  for (const g of season.games) {
+    const line = lineChance(season.preview?.[g.id]?.odds);
+    if (line == null) delete g.line; else g.line = line;
+  }
+  belt = replay(season); elo = ratings(season);
+  cache.clear(); allRows = null;
+  today = todayET();
+  if (today > belt.lastDate) today = belt.lastDate;
+  if (today < belt.games[0].date) today = belt.games[0].date;
+}
+
+/** Ask ESPN for fresh lines, TV and scores. Without it, the saved data still stands. */
+async function refresh() {
+  let changed = false;
+  try {
+    for (let pass = 0; pass < 6; pass++) {
+      const t = titleGames(belt);
+      if (!t) break;
+      const dates = [...new Set([t.next, t.ifKept, t.ifTaken].filter(Boolean).map(g => g.date))];
+      const days = await Promise.all(dates.map(d => fetch(`${SCOREBOARD}?limit=100&dates=${d.replaceAll('-', '')}`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })));
+      const byId = new Map(season.games.map(g => [g.id, g]));
+      season.preview ??= {};
+      for (const e of days.flatMap(d => d.events)) {
+        const g = byId.get(String(e.id)), now = g && gameFrom(e);
+        if (!now) continue;
+        season.preview[g.id] = mergePreview(season.preview[g.id], previewFrom(e));
+        Object.assign(g, now);
+      }
+      changed = true;
+      setup();
+      if (titleGames(belt)?.next === t.next) break; // otherwise it just finished: follow the belt
+    }
+  } catch {}
+  if (changed) { const y = $('chart').scrollLeft; drawBelt(); drawBout(); render(); $('chart').scrollLeft = y; }
+  // Check every minute once the game has tipped off, otherwise every ten.
+  const g = titleGames(belt)?.next;
+  if (g) setTimeout(function again() { document.hidden ? setTimeout(again, 60000) : refresh(); }, Date.parse(g.tip) < Date.now() ? 60000 : 600000);
+}
+
 async function start() {
   try {
     season = globalThis.BELT_SEASON ?? await fetch('data/season.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
@@ -306,18 +452,18 @@ async function start() {
     $('status').textContent = 'The season data didn’t load. Check your connection and reload the page.';
     return;
   }
-  belt = replay(season); elo = ratings(season);
-  today = todayET();
-  if (today > belt.lastDate) today = belt.lastDate;
-  if (today < belt.games[0].date) today = belt.games[0].date;
+  setup();
   $('team').innerHTML = Object.keys(season.teams).sort((a, b) => (full(a) < full(b) ? -1 : 1)).map(t => `<option value="${esc(t)}">${esc(full(t))}</option>`).join('');
   $('updated').textContent = `${season.season} season. Schedule and scores from ${season.source}, updated ${new Date(season.updatedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}.`;
   $('main').hidden = false;
-  drawBelt();
+  wireMenu();
+  drawBelt(); drawBout();
   let saved; try { saved = localStorage.getItem('belt-team'); } catch {}
   const fromHash = () => location.hash.slice(1).toUpperCase();
   choose(season.teams[fromHash()] ? fromHash() : season.teams[saved] ? saved : belt.holder, { store: false });
   $('chart').scrollLeft = 1e6;
+
+  refresh();
 
   addEventListener('hashchange', () => choose(fromHash()));
   $('team').addEventListener('change', e => choose(e.target.value));

@@ -22,9 +22,11 @@ Needs Node 22 and Python 3. There are no packages to install.
 ## How it works
 
 - `site/belt.js` replays the season to find every reign, then works out where the belt can go next. It walks the remaining schedule once, splitting the belt's odds between the two teams in each game, so the chances are exact for the given win probabilities.
-- Win probabilities come from an Elo rating built from this season's scores, with home court. Injuries and trades aren't considered.
+- Win probabilities come from an Elo rating: 60% of last season's edge carried over, then updated by each result, with home court and back-to-backs counted. The settings were tuned on 2021-22 through 2025-26. Predicting each of those seasons with settings tuned on the others, it picked 66.0% of winners, against 65.1% for a version without carryover or rest. Injuries and trades aren't considered.
 - `scripts/update-data.mjs` writes `site/data/season.json` from ESPN's public scoreboard.
 - The tests check the replay against the belt games listed in the column through December 22, 2026.
+
+- `site/espn.js` reads ESPN's lines, TV listings and live scores. The page also calls ESPN directly, so the next title game stays current between scheduled updates. When a moneyline is posted, it replaces the rating for that game.
 
 ## Each new season
 

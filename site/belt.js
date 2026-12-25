@@ -72,16 +72,62 @@ export function teamStats(belt, team, today) {
   };
 }
 
-const HOME_EDGE = 35; // Elo points, about a 55% win chance between equal teams
+/** The next belt game, and the belt game that follows it for each possible winner. */
+export function titleGames(belt) {
+  const after = (t, i) => belt.remaining.slice(i).find(g => involves(g, t) && !isFinal(g)) ?? null;
+  const next = after(belt.holder, 0);
+  if (!next) return null;
+  const challenger = opponentOf(next, belt.holder), i = belt.remaining.indexOf(next) + 1;
+  return { next, challenger, ifKept: after(belt.holder, i), ifTaken: after(challenger, i) };
+}
+
+/** Record, form and scoring for one team. */
+export function teamForm(season, team) {
+  const played = [...season.games].sort(byTip).filter(g => involves(g, team) && isFinal(g));
+  const won = g => winnerOf(g) === team;
+  const record = list => { const w = list.filter(won).length; return `${w}–${list.length - w}`; };
+  let run = 0;
+  while (run < played.length && won(played.at(-1 - run)) === won(played.at(-1))) run++;
+  const mean = f => (played.length ? played.reduce((n, g) => n + f(g), 0) / played.length : 0);
+  return {
+    record: record(played), last10: record(played.slice(-10)),
+    home: record(played.filter(g => g.home === team)), away: record(played.filter(g => g.away === team)),
+    streak: run ? `${won(played.at(-1)) ? 'Won' : 'Lost'} ${run}` : 'None',
+    scored: mean(g => (g.home === team ? g.hs : g.as)), allowed: mean(g => (g.home === team ? g.as : g.hs)),
+  };
+}
+
+// Tuned on the 2021-22 through 2025-26 seasons; values are Elo points.
+const HOME_EDGE = 40;
+const TIRED = 60; // cost of playing the second night of a back-to-back
 const K = 20;
+const CARRY = 0.6; // share of a team's edge that lasts into the next season
 const expected = d => 1 / (1 + 10 ** (-d / 400));
 
-/** Elo strength from this season's results; everyone starts level. */
+/** Rating gap in the home team's favor, with home court and tired legs counted. */
+const edge = (g, r) => r[g.home] - r[g.away] + (g.neutral ? 0 : HOME_EDGE) + TIRED * (g.rest ?? 0);
+
+/** Marks games where exactly one team played the night before: 1 helps the home team, -1 the visitors. */
+function markRest(games) {
+  const last = {};
+  for (const g of games) {
+    const tired = t => last[t] != null && daysBetween(last[t], g.date) === 1;
+    g.rest = tired(g.away) - tired(g.home);
+    last[g.home] = last[g.away] = g.date;
+  }
+}
+
+/** Where teams start a season, given their ratings at the end of the last one. */
+export const carryOver = r => Object.fromEntries(Object.entries(r).map(([t, v]) => [t, Math.round(1500 + CARRY * (v - 1500))]));
+
+/** Elo strength: last season's carried over, then updated by every result so far. */
 export function ratings(season) {
-  const r = Object.fromEntries(Object.keys(season.teams).map(t => [t, 1500]));
-  for (const g of [...season.games].sort(byTip)) {
+  const r = Object.fromEntries(Object.keys(season.teams).map(t => [t, season.start?.[t] ?? 1500]));
+  const games = [...season.games].sort(byTip);
+  markRest(games);
+  for (const g of games) {
     if (!isFinal(g)) continue;
-    const d = r[g.home] + (g.neutral ? 0 : HOME_EDGE) - r[g.away];
+    const d = edge(g, r);
     const homeWon = g.hs > g.as;
     // Blowouts count for more, damped when the favorite was expected to run away with it.
     const margin = Math.abs(g.hs - g.as);
@@ -95,7 +141,8 @@ export function ratings(season) {
 
 export function homeWinChance(g, r) {
   if (isFinal(g)) return g.hs > g.as ? 1 : 0;
-  return expected(r[g.home] + (g.neutral ? 0 : HOME_EDGE) - r[g.away]);
+  if (g.line != null) return g.line; // a betting line, where there is one, knows about injuries
+  return expected(edge(g, r));
 }
 
 /**
