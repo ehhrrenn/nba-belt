@@ -2,8 +2,10 @@
 //
 // Nobody gets updates until they press the button linked from their confirmation email.
 // Unsubscribing deletes the address.
+//
+// It also starts the site's score updates, because GitHub's own schedule can't be relied on.
 
-const HOUR = 3600000, DAY = 24 * HOUR;
+const MINUTE = 60000, HOUR = 60 * MINUTE, DAY = 24 * HOUR;
 const BATCH = 25;          // emails per run, which keeps each run inside the free plan's limits
 const CONFIRMS_A_DAY = 30; // so a flood of sign-ups can't use up the day's emails
 const STALE = 3 * DAY;     // older news than this isn't worth sending
@@ -16,6 +18,7 @@ const tables = db => (ready ??= db.batch([
   `CREATE TABLE IF NOT EXISTS subscribers (id INTEGER PRIMARY KEY, email TEXT NOT NULL UNIQUE, token TEXT NOT NULL UNIQUE, team TEXT, wants TEXT NOT NULL, asked_at INTEGER NOT NULL, confirmed_at INTEGER, last_sent TEXT)`,
   `CREATE TABLE IF NOT EXISTS updates (id TEXT PRIMARY KEY, seen_at INTEGER NOT NULL, send INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS sent (day TEXT PRIMARY KEY, confirms INTEGER NOT NULL DEFAULT 0, updates INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS refreshes (id INTEGER PRIMARY KEY CHECK (id = 1), at INTEGER NOT NULL)`,
 ].map(q => db.prepare(q))).catch(e => { ready = null; throw e; }));
 
 const sentOn = async (db, day) => (await db.prepare('SELECT confirms, updates FROM sent WHERE day = ?').bind(day).first()) ?? { confirms: 0, updates: 0 };
@@ -170,7 +173,34 @@ export async function deliver(env, now = Date.now()) {
   return `sent ${emails.length}`;
 }
 
+/* ---------- score updates ---------- */
+
+const MONTHS = [10, 11, 12, 1, 2, 3, 4], HOURS = [0, 1, 2, 3, 4, 5, 6, 7, 14, 20, 22]; // UTC: game nights, then a few daytime catch-ups
+
+/** Ask GitHub to fetch scores: hourly on game nights, and every 10 minutes once a belt game should be ending. */
+export async function refreshScores(env, now = Date.now()) {
+  if (!env.GITHUB_TOKEN) return 'no token';
+  const d = new Date(now);
+  if (!MONTHS.includes(d.getUTCMonth() + 1)) return 'off-season';
+  await tables(env.DB);
+  const tip = Date.parse((await latest(env).catch(() => null))?.next ?? ''), ending = now > tip + 2 * HOUR && now < tip + 8 * HOUR;
+  if (!ending && !HOURS.includes(d.getUTCHours())) return 'not due';
+  const last = (await env.DB.prepare('SELECT at FROM refreshes').first())?.at ?? 0;
+  if (now - last < (ending ? 9 : 55) * MINUTE) return 'not due';
+  await env.DB.prepare('INSERT INTO refreshes (id, at) VALUES (1, ?1) ON CONFLICT (id) DO UPDATE SET at = ?1').bind(now).run();
+  const res = await fetch(`https://api.github.com/repos/${env.REPO}/actions/workflows/site.yml/dispatches`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${env.GITHUB_TOKEN}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json', 'User-Agent': 'belt-mail' },
+    body: JSON.stringify({ ref: 'main' }),
+  });
+  if (!res.ok) console.error('Score update not started:', res.status);
+  return res.ok ? 'started' : `github ${res.status}`;
+}
+
 export default {
   fetch: (request, env) => handle(request, env),
-  scheduled: async (event, env) => { console.log(await deliver(env)); },
+  // One failing shouldn't stop the other.
+  scheduled: async (event, env) => {
+    for (const job of [deliver, refreshScores]) await job(env).then(r => console.log(`${job.name}: ${r}`), e => console.error(job.name, e));
+  },
 };

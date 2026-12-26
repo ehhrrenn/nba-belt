@@ -202,7 +202,7 @@ export function buildUpdates(season, pictures = null) {
     const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><title>${esc(headline)}</title><style>@font-face{font-family:'Alfa Slab One';src:url(${SITE}/fonts/alfa-slab-one.woff2) format('woff2');font-weight:400 900}@font-face{font-family:Archivo;src:url(${SITE}/fonts/archivo.woff2) format('woff2');font-weight:100 900}:root{color-scheme:light only}@media(max-width:560px){.pad{padding:32px 18px!important}.h1{font-size:28px!important}.h2{font-size:28px!important}.status{font-size:17px!important}.corner{padding:18px 14px!important;font-size:14px!important}.nick{font-size:20px!important}.pc{font-size:48px!important}.stat{font-size:31px!important}.big{font-size:22px!important}}</style></head><body style="margin:0;padding:0;background:#ffffff;color:${C.ink}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff"><tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;color:${C.ink};font:16px/1.5 ${SANS}"><tr><td bgcolor="${C.dark}" style="background:${C.dark};padding:14px 24px">${column(table(`<tr><td style="color:#ffffff;font:bold 23px/1.2 ${SLAB}">The NBA Belt</td><td align="right"><a href="${url}" style="display:inline-block;color:#ffffff;border:2px solid #c79a6a;padding:7px 14px;font-weight:bold;text-decoration:none">Open the site</a></td></tr>`))}</td></tr>${hero}${body}<tr><td class="pad" style="border-top:1px solid ${C.line};padding:26px 24px 34px;font-size:14px;color:${C.soft}">${column(`${esc(foot)} <a href="{{unsubscribe}}" style="color:${C.soft}">Unsubscribe</a>`)}</td></tr></table></td></tr></table></body></html>`;
     teams[team] = { name: nick(team), subject: headline, html, text: text.join('\n') };
   }
-  return { id: game.id, date, teams };
+  return { id: game.id, date, next: t?.next.tip ?? null, teams };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -210,7 +210,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const id = replay(season).bouts.at(-1)?.game.id, shots = ['belt', 'path', 'map'].every(n => existsSync(new URL(`email/${id}/${n}.jpg`, site)));
   const u = buildUpdates(season, shots ? `${SITE}/email/${id}` : null);
   await rm(new URL('data/updates/', site), { recursive: true, force: true });
-  await writeFile(new URL('data/updates.json', site), JSON.stringify(u && { id: u.id, date: u.date, teams: Object.fromEntries(Object.entries(u.teams).map(([t, x]) => [t, x.name])) }));
+  await writeFile(new URL('data/updates.json', site), JSON.stringify(u && { id: u.id, date: u.date, next: u.next, teams: Object.fromEntries(Object.entries(u.teams).map(([t, x]) => [t, x.name])) }));
   if (u) {
     await mkdir(new URL(`data/updates/${u.id}/`, site), { recursive: true });
     for (const [t, { subject, html, text }] of Object.entries(u.teams)) await writeFile(new URL(`data/updates/${u.id}/${t}.json`, site), JSON.stringify({ subject, html, text }));

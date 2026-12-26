@@ -13,10 +13,11 @@
   "vars": {
     "SITE": "https://playforthebelt.com",
     "SELF": "https://mail.playforthebelt.com",
+    "REPO": "ehhrrenn/nba-belt",
     "FROM": "The NBA Belt <updates@playforthebelt.com>",
     // Resend's free plan stops at 100 emails a day. Raise this after upgrading.
     "DAILY_LIMIT": "100"
   },
   "observability": { "enabled": true }
-  // RESEND_API_KEY is a secret, set in the Cloudflare dashboard. Never put it here.
+  // RESEND_API_KEY and GITHUB_TOKEN are secrets, set in the Cloudflare dashboard. Never put them here.
 }

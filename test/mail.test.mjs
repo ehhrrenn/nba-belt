@@ -20,10 +20,10 @@ function d1() {
 
 let n = 0;
 async function setup({ daily = '100' } = {}) {
-  const { handle, deliver } = await import(`../worker/src/index.js?${n++}`);
+  const { handle, deliver, refreshScores } = await import(`../worker/src/index.js?${n++}`);
   const mail = [], calls = [], world = { news: buildUpdates(season), answer: () => Response.json({ data: [] }), limited: false };
   globalThis.fetch = async (url, init) => {
-    if (url === `${SITE}/data/updates.json`) return Response.json({ id: world.news.id, teams: Object.fromEntries(Object.entries(world.news.teams).map(([t, m]) => [t, m.name])) });
+    if (url === `${SITE}/data/updates.json`) return Response.json({ id: world.news.id, next: world.news.next, teams: Object.fromEntries(Object.entries(world.news.teams).map(([t, m]) => [t, m.name])) });
     const file = url.match(/^https:\/\/site\.test\/data\/updates\/(.+)\/(...)\.json$/);
     if (file) { assert.equal(file[1], world.news.id); const { name, ...m } = world.news.teams[file[2]]; return Response.json(m); }
     const body = JSON.parse(init.body);
@@ -38,7 +38,7 @@ async function setup({ daily = '100' } = {}) {
   const linkIn = m => m.text.match(/https:\/\/mail\.test\S+/)[0];
   const join = async (email, team, now = T0) => { await sub(email, team, { now }); await open(linkIn(mail.at(-1)), 'POST', now); };
   const people = () => env.DB.raw.prepare('SELECT * FROM subscribers ORDER BY id').all();
-  return { env, mail, calls, world, sub, open, linkIn, join, people, deliver: now => deliver(env, now), next: id => { world.news = { ...world.news, id }; } };
+  return { env, mail, calls, world, sub, open, linkIn, join, people, deliver: now => deliver(env, now), refresh: now => refreshScores(env, now), next: id => { world.news = { ...world.news, id }; } };
 }
 
 test('every team gets a complete email', () => {
@@ -164,4 +164,24 @@ test('sign-ups never confirmed are deleted after a week', async () => {
   await x.sub('a@b.com');
   await x.deliver(T0 + 6 * DAY); assert.equal(x.people().length, 1);
   await x.deliver(T0 + 8 * DAY); assert.equal(x.people().length, 0);
+});
+
+test('score updates start hourly on game nights and faster as a belt game ends', async () => {
+  const x = await setup(), at = (h, m = 0, day = 28) => Date.UTC(2026, 11, day, h, m);
+  assert.equal(await x.refresh(at(1)), 'no token');
+  Object.assign(x.env, { GITHUB_TOKEN: 't', REPO: 'o/r' });
+  x.world.answer = () => new Response(null, { status: 204 });
+  x.world.news = { ...x.world.news, next: '2026-12-27T23:00Z' };
+  assert.equal(await x.refresh(at(0, 0)), 'started');
+  assert.equal(x.calls[0].url, 'https://api.github.com/repos/o/r/actions/workflows/site.yml/dispatches');
+  assert.deepEqual(x.calls[0].body, { ref: 'main' });
+  assert.equal(await x.refresh(at(0, 30)), 'not due');
+  assert.equal(await x.refresh(at(1, 5)), 'started'); // two hours after tipoff
+  assert.equal(await x.refresh(at(1, 10)), 'not due');
+  assert.equal(await x.refresh(at(1, 15)), 'started');
+  assert.equal(await x.refresh(at(9)), 'not due');
+  assert.equal(await x.refresh(at(14)), 'started');
+  x.world.answer = () => new Response(null, { status: 401 });
+  assert.equal(await x.refresh(at(20)), 'github 401');
+  assert.equal(await x.refresh(Date.UTC(2027, 6, 1, 1)), 'off-season');
 });
