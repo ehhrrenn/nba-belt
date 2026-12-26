@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   schedule:
-    # Hourly while games are finishing (roughly 7pm to 2am Eastern), plus a morning catch-up.
+    # A backup: the Worker in worker/ normally starts this job. Hourly while games are finishing (roughly 7pm to 2am Eastern), plus a morning catch-up.
     - cron: '17 0-7 * 10-12,1-4 *'
     - cron: '17 14,20,22 * 10-12,1-4 *'
   workflow_dispatch:
@@ -33,10 +33,20 @@ jobs:
           node-version: 22
       - name: Fetch scores and schedule
         run: node scripts/update-data.mjs
+      - name: Photograph the belt for the emails
+        # If this fails, the emails go out without pictures.
+        continue-on-error: true
+        run: |
+          npm install --no-save --no-package-lock playwright-core@1.63.0
+          node scripts/bundle.mjs
+          node scripts/pictures.mjs
+      - name: Write the belt emails
+        run: node scripts/updates.mjs
       - run: node --test
       - name: Save new results
         run: |
           git add site/data
+          if [ -d site/email ]; then git add site/email; fi
           if ! git diff --cached --quiet; then
             git config user.name 'github-actions[bot]'
             git config user.email '41898282+github-actions[bot]@users.noreply.github.com'

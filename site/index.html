@@ -12,13 +12,15 @@
 <header class="bar" id="bar">
   <div class="wrap">
     <h1>The NBA Belt</h1>
-    <button type="button" id="menu-btn" aria-expanded="false" aria-controls="menu"><svg width="18" height="14" viewBox="0 0 18 14" aria-hidden="true"><path d="M0 1.5h18M0 7h18M0 12.5h18" stroke="currentColor" stroke-width="2.5"/></svg>Menu</button>
+    <button type="button" id="get-emails" hidden>Get emails</button>
+    <button type="button" id="menu-btn" aria-expanded="false" aria-controls="menu"><svg width="18" height="14" viewBox="0 0 18 14" aria-hidden="true"><path d="M0 1.5h18M0 7h18M0 12.5h18" stroke="currentColor" stroke-width="2.5"/></svg><span>Menu</span></button>
     <nav id="menu" aria-label="On this page" hidden>
       <a href="#top">Who has the belt</a>
       <a href="#bout">Next title game</a>
       <a href="#path">The path so far</a>
       <a href="#history" id="menu-team">Team history</a>
       <a href="#next" id="menu-next">When they can win it</a>
+      <a href="#emails" id="menu-emails" hidden>Get email updates</a>
       <a href="#teams">All 30 teams</a>
       <a href="#about">How it works</a>
     </nav>
@@ -81,6 +83,7 @@
         <label for="team">Team <select id="team"></select></label>
       </div>
       <p class="lede" id="team-lede"></p>
+      <button type="button" class="link" id="team-emails" hidden></button>
       <dl class="tape" id="tape"></dl>
       <div class="cols">
         <div><h3>Reigns</h3><div id="reigns"></div></div>
@@ -98,6 +101,21 @@
     <div class="bars" id="bars"></div>
     <div class="scroll"><table id="future"></table></div>
     <button type="button" id="more" hidden></button>
+  </section>
+
+  <section class="signup" id="emails" aria-labelledby="emails-h" hidden>
+    <div class="wrap">
+      <h2 id="emails-h">Get an email after every belt game</h2>
+      <p class="lede">Find out who has the belt, how your team’s chances changed and when its next shot is.</p>
+      <form id="signup" novalidate>
+        <label>Your team <select id="signup-team" name="team"></select></label>
+        <label>Email address <input id="signup-email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" required aria-describedby="signup-note"></label>
+        <label class="trap" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off"></label>
+        <button>Sign me up</button>
+      </form>
+      <p id="signup-note" role="status"></p>
+      <p class="fine">Your address is only used for these emails, and unsubscribing deletes it.</p>
+    </div>
   </section>
 
   <section class="wrap" id="teams" aria-labelledby="all-h">

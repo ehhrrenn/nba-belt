@@ -170,3 +170,24 @@ footer h3{color:var(--ink)}
 #step-text{flex-basis:100%;max-width:none;min-height:3em}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .traveler{pointer-events:none}.traveler rect{fill:#40211c;stroke:#fff;stroke-width:1.5}.traveler circle{fill:var(--gold);stroke:var(--gold-edge);stroke-width:1.5}
+
+/* Email sign-up */
+.signup{background:var(--ring);color:#fff}.signup :focus-visible{outline-color:#fff}
+.signup form{display:flex;flex-wrap:wrap;align-items:end;gap:14px;margin-top:22px}
+.signup label{display:grid;gap:5px;font-weight:650;flex:1 1 230px;max-width:340px}
+.signup input,.signup label select{margin:0;max-width:none;font:inherit;font-weight:500;height:48px;width:100%;padding:0 12px;border:0;border-radius:4px;background:#fff;color:#1b1620;color-scheme:light}
+.signup button{font:700 17px Archivo,sans-serif;height:48px;padding:0 22px;border:0;border-radius:4px;background:var(--gold);color:#2f1c02;cursor:pointer}
+.signup button:disabled{opacity:.6;cursor:default}
+.signup .trap{position:absolute;left:-9999px}
+#signup-note{margin-top:14px;font-weight:650}#signup-note:empty{display:none}#signup-note.bad::before{content:"Not sent. "}
+.signup .fine{margin-top:14px;font-size:15px}
+@media (max-width:560px){.signup label{max-width:none;flex-basis:100%}.signup button{width:100%}}
+#get-emails{margin-left:auto;margin-right:10px;min-height:44px;padding:0 14px;border:0;border-radius:4px;background:#e2ae3a;color:#1f0b07;font:700 16px Archivo,sans-serif;white-space:nowrap;cursor:pointer}
+#get-emails[hidden],.link[hidden]{display:none}
+.link{margin-top:8px;padding:8px 0;border:0;background:none;color:inherit;font:700 16px Archivo,sans-serif;text-decoration:underline;text-decoration-thickness:2px;text-decoration-color:var(--gold);text-underline-offset:5px;cursor:pointer}
+@media(max-width:480px){
+  /* Room for both buttons: the menu icon keeps its name for screen readers. */
+  #get-emails:not([hidden])+#menu-btn span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #get-emails{padding:0 12px;font-size:15px;margin-right:8px}
+}
+@media(max-width:350px){.bar h1{font-size:17px}.bar #get-emails{padding:0 9px;font-size:14px}.bar #menu-btn{padding:0 11px}}

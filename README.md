@@ -30,6 +30,19 @@ Needs Node 22 and Python 3. There are no packages to install.
 
 - `site/map.js` holds the base map and city positions. `scripts/make-map.mjs` regenerates it.
 
+## Email updates
+
+`scripts/updates.mjs` writes each team's email about the latest belt game on every deploy, laid out like the site. `scripts/pictures.mjs` photographs the belt, timeline and map from the real page and keeps them in `site/email/`, so older emails don't lose their pictures. The Cloudflare Worker in `worker/` handles sign-ups, checks for a new belt game every 5 minutes and sends the updates through Resend. The page hides the form until the Worker is up and has its key.
+
+To set it up:
+
+1. In Resend, add and verify `playforthebelt.com`, then create an API key with sending access only.
+2. In Cloudflare, create a Worker from this repository with `worker` as the root directory and `belt-mail` as the name. The first deploy creates the database and `mail.playforthebelt.com`.
+3. In that Worker's settings, add the key as a secret named `RESEND_API_KEY`.
+4. In GitHub, create a fine-grained token for this repository only, with read and write access to Actions. Add it to the Worker as a secret named `GITHUB_TOKEN`. The Worker uses it to start score updates on time, because GitHub's own schedule can be late or skip runs.
+
+Subscribers live only in the Worker's database. Sending stops at `DAILY_LIMIT` in `worker/wrangler.jsonc` and picks up again the next day.
+
 ## Each new season
 
 Add the reigning champion to `CHAMPIONS` in `scripts/update-data.mjs`. The update stops with a reminder if it's missing.
