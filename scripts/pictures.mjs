@@ -1,4 +1,4 @@
-// Photographs the belt, the timeline and the map from the real page, for the emails about the latest belt game.
+// Photographs the belt, the timeline and the map from the real page, for the emails about the latest Belt Game.
 // Saved once per game in site/email/<game>/ and kept, so pictures in old emails still load.
 // Needs Playwright and Chrome. Run scripts/bundle.mjs first.
 import { readFile, mkdir } from 'node:fs/promises';

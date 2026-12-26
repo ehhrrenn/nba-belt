@@ -76,8 +76,8 @@ async function subscribe(request, env, now) {
   const token = old?.token ?? crypto.randomUUID(), name = teams[team], link = `${env.SELF}/confirm?t=${token}`;
   const res = await resend(env, '/emails', {
     from: env.FROM, to: [email], subject: `Confirm your ${name} belt updates`,
-    text: `Confirm that you want an email about the ${name} after every NBA Belt game:\n${link}\n\nIf you didn’t ask for this, ignore it and you won’t hear from us again.`,
-    html: `<div style="font:16px/1.5 Arial,sans-serif;color:#1b1620;max-width:560px"><p>Confirm that you want an email about the ${esc(name)} after every NBA Belt game.</p><p><a href="${link}" style="display:inline-block;background:#1c46b4;color:#ffffff;padding:12px 18px;font-weight:bold;text-decoration:none">Confirm my updates</a></p><p style="color:#625b68;font-size:14px">If you didn’t ask for this, ignore it and you won’t hear from us again.</p></div>`,
+    text: `Confirm that you want an email about the ${name} after every NBA Belt Game:\n${link}\n\nIf you didn’t ask for this, ignore it and you won’t hear from us again.`,
+    html: `<div style="font:16px/1.5 Arial,sans-serif;color:#1b1620;max-width:560px"><p>Confirm that you want an email about the ${esc(name)} after every NBA Belt Game.</p><p><a href="${link}" style="display:inline-block;background:#1c46b4;color:#ffffff;padding:12px 18px;font-weight:bold;text-decoration:none">Confirm my updates</a></p><p style="color:#625b68;font-size:14px">If you didn’t ask for this, ignore it and you won’t hear from us again.</p></div>`,
   });
   if (!res.ok) {
     console.error('Confirmation not sent:', res.status, (await res.json().catch(() => null))?.name);
@@ -103,9 +103,9 @@ async function linked(request, env, url, now) {
   }
   if (!who) return page(env, 'This link has expired', '<p>Sign up again to get a new one.</p>', 404);
   const name = (await latest(env))?.teams?.[who.wants] ?? who.wants;
-  if (!post) return page(env, `Get ${name} belt updates?`, `<p>You’ll get one email after every belt game. Every email has an unsubscribe link.</p>${button('Yes, send me updates')}`);
+  if (!post) return page(env, `Get ${name} belt updates?`, `<p>You’ll get one email after every Belt Game. Every email has an unsubscribe link.</p>${button('Yes, send me updates')}`);
   await db.prepare('UPDATE subscribers SET team = wants, confirmed_at = COALESCE(confirmed_at, ?) WHERE id = ?').bind(now, who.id).run();
-  return page(env, 'You’re in', `<p>Your first ${esc(name)} update arrives after the next belt game.</p>`);
+  return page(env, 'You’re in', `<p>Your first ${esc(name)} update arrives after the next Belt Game.</p>`);
 }
 
 export async function handle(request, env, now = Date.now()) {
@@ -132,7 +132,7 @@ export async function deliver(env, now = Date.now()) {
   if (!env.RESEND_API_KEY) return 'no key';
 
   const news = await latest(env);
-  if (!news) return 'no belt games yet';
+  if (!news) return 'no Belt Games yet';
   let current = await db.prepare('SELECT id, seen_at, send FROM updates ORDER BY seen_at DESC, rowid DESC LIMIT 1').first();
   if (current?.id !== news.id) {
     if (await db.prepare('SELECT 1 FROM updates WHERE id = ?').bind(news.id).first()) return 'old copy'; // a cached file
@@ -177,7 +177,7 @@ export async function deliver(env, now = Date.now()) {
 
 const MONTHS = [10, 11, 12, 1, 2, 3, 4], HOURS = [0, 1, 2, 3, 4, 5, 6, 7, 14, 20, 22]; // UTC: game nights, then a few daytime catch-ups
 
-/** Ask GitHub to fetch scores: hourly on game nights, and every 10 minutes once a belt game should be ending. */
+/** Ask GitHub to fetch scores: hourly on game nights, and every 10 minutes once a Belt Game should be ending. */
 export async function refreshScores(env, now = Date.now()) {
   if (!env.GITHUB_TOKEN) return 'no token';
   const d = new Date(now);

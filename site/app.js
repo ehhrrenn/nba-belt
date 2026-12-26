@@ -58,7 +58,7 @@ function drawBelt() {
     (next.length ? '' : 'The regular season is over, so they keep it.');
 }
 
-/* ---------- next title game ---------- */
+/* ---------- next Belt Game ---------- */
 
 const list = a => a.join(', ').replace(/, ([^,]*)$/, ' and $1');
 const signed = n => (n > 0 ? '+' + n : n === 0 ? 'Even' : String(n).replace('-', '−'));
@@ -103,7 +103,7 @@ function drawBout() {
     ['Points scored', x => F[x].scored.toFixed(1)],
     ['Points allowed', x => F[x].allowed.toFixed(1)],
     ['Nights with the belt', x => S[x].nights],
-    ['Title shots won', x => `${S[x].shotsWon} of ${S[x].shots.length}`],
+    ['Belt shots won', x => `${S[x].shotsWon} of ${S[x].shots.length}`],
   ];
   $('versus').innerHTML = `<thead><tr><th scope="col">${esc(nick(h))}</th><td></td><th scope="col">${esc(nick(c))}</th></tr></thead><tbody>${rows.map(([l, f]) => `<tr><td>${esc(f(h))}</td><th scope="row">${l}</th><td>${esc(f(c))}</td></tr>`).join('')}</tbody>`;
 
@@ -125,10 +125,10 @@ function drawBout() {
   const branch = [[h, t.ifKept, kp, 'keep it'], [c, t.ifTaken, 100 - kp, 'take it']].filter(b => b[1]).sort((a, b) => b[2] - a[2]);
   const tvShort = x => tvText(season.preview?.[x.id], x);
   if (branch.length === 2 && branch[0][1] === branch[1][1]) {
-    $('after-h').textContent = 'The title game after that';
+    $('after-h').textContent = 'The Belt Game after that';
     $('after').innerHTML = `<div class="card"><p>They play again next, so this one’s for the belt whoever wins:</p><p class="big">${esc(withDay(branch[0][1].date))} in ${esc(city(branch[0][1].home))}</p><p>${tvShort(branch[0][1])}</p></div>`;
   } else {
-    $('after-h').textContent = branch.length ? 'The title game after that' : '';
+    $('after-h').textContent = branch.length ? 'The Belt Game after that' : '';
     $('after').innerHTML = branch.map(([w, x, n, verb], i) => `<div class="card${i ? ' alt' : ''}"><h3>${i ? 'Otherwise' : 'Most likely'}, ${n}%</h3><p class="big">${esc(nick(x.away))} at ${esc(nick(x.home))}, ${esc(withDay(x.date))}</p><p>If ${esc(the(w))} ${verb}. ${tvShort(x)}</p></div>`).join('');
   }
 }
@@ -185,14 +185,14 @@ function drawPath() {
 
   const changes = belt.reigns.length - 1;
   const longest = belt.reigns.reduce((m, r) => (reignNights(r, today) > reignNights(m, today) ? r : m));
-  $('path-lede').textContent = `${plural(belt.bouts.length, 'belt game')}, ${plural(changes, 'title change')}, ${plural(holders, 'different holder')}. ` +
+  $('path-lede').textContent = `${plural(belt.bouts.length, 'Belt Game')}, ${plural(changes, 'belt change')}, ${plural(holders, 'different holder')}. ` +
     `The longest reign is ${the(longest.team)}’${nick(longest.team).endsWith('s') ? '' : 's'} ${plural(reignNights(longest, today), 'night')} starting ${fmtDate(longest.from)}. ` +
     `${plural(challengers.size, 'team')} had a shot and missed; ${plural(30 - holders - challengers.size, 'team')} ${30 - holders - challengers.size === 1 ? 'hasn’t' : 'haven’t'} had one yet.`;
   const ic = b => `<svg width="22" height="16" viewBox="0 0 22 16" aria-hidden="true">${b}</svg>`;
   $('key').innerHTML = `<span>${ic('<circle class="gold" cx="11" cy="8" r="6.5"/>')}Won the belt</span>
     <span>${ic('<line class="reign" x1="6" x2="16" y1="8" y2="8"/><circle class="def" cx="11" cy="8" r="2.6"/>')}Holding it (each dot is a defense)</span>
     <span>${ic('<line class="reign on" x1="6" x2="16" y1="8" y2="8"/>')}${esc(nick(team))} holding it</span>
-    <span>${ic('<path class="miss" d="M6 3l10 10m0-10l-10 10"/>')}${esc(nick(team))} lost a title shot</span>`;
+    <span>${ic('<path class="miss" d="M6 3l10 10m0-10l-10 10"/>')}${esc(nick(team))} lost a belt shot</span>`;
 }
 
 function reignText(r) {
@@ -293,7 +293,7 @@ function drawMap() {
   const place = `translate(${ox.toFixed(1)} ${oy.toFixed(1)}) scale(${k.toFixed(4)})`, base = `${W} ${H} ${place}`;
   if (base !== mapBase) {
     mapBase = base;
-    $('map').innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Map of the belt’s path between team cities. The same handoffs are listed in Every belt game above."><g transform="${place}"><path class="abroad" d="${neighbors}"/><path class="land" d="${land}"/><path class="border" d="${borders}"/></g><g id="map-live"></g></svg>`;
+    $('map').innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Map of the belt’s path between team cities. The same handoffs are listed in Every Belt Game above."><g transform="${place}"><path class="abroad" d="${neighbors}"/><path class="land" d="${land}"/><path class="border" d="${borders}"/></g><g id="map-live"></g></svg>`;
   }
   $('map-live').innerHTML = lines + dots + labels + traveler;
 
@@ -384,7 +384,7 @@ function drawTeam() {
     [s.nights, 'nights held', s.nights ? `${pct(s.nights / total)} of the season so far` : ''],
     [s.reigns.length, s.reigns.length === 1 ? 'reign' : 'reigns', s.reigns.length ? `longest ${plural(s.longest, 'night')}` : ''],
     [s.defenses, s.defenses === 1 ? 'successful defense' : 'successful defenses', s.defenses ? `most in one reign: ${s.mostDefenses}` : ''],
-    [`${s.shotsWon}/${s.shots.length}`, 'title shots won', s.shots.length > s.shotsWon ? `${s.shots.length - s.shotsWon} lost` : ''],
+    [`${s.shotsWon}/${s.shots.length}`, 'belt shots won', s.shots.length > s.shotsWon ? `${s.shots.length - s.shotsWon} lost` : ''],
   ];
   if (s.wonFrom.length) tiles.push([s.wonFrom[0][1] + '×', 'took it most from', top(s.wonFrom)]);
   if (s.lostTo.length) tiles.push([s.lostTo[0][1] + '×', 'lost it most to', top(s.lostTo)]);
@@ -481,7 +481,7 @@ function drawBars(ops) {
 
 const COLS = [
   ['name', 'Team'], ['nights', 'Nights held'], ['reigns', 'Reigns'], ['defenses', 'Defenses'],
-  ['shots', 'Title shots'], ['next', 'Earliest shot'], ['odds', 'Win it by season’s end'],
+  ['shots', 'Belt shots'], ['next', 'Earliest shot'], ['odds', 'Win it by season’s end'],
 ];
 let allRows;
 function drawAll() {
@@ -524,7 +524,7 @@ function hover(e) {
   const d = e.target.dataset ?? {};
   document.querySelectorAll('.bar.on').forEach(b => b.classList.remove('on'));
   if (d.reign) tip(e, reignText(belt.reigns[d.reign]));
-  else if (d.bout) { const b = belt.bouts[d.bout]; tip(e, `<b>${esc(full(team))}</b><br>Lost a title shot ${esc(vs(b.game, team))}, ${score(b.game)}, on ${fmtDate(b.game.date)}`); }
+  else if (d.bout) { const b = belt.bouts[d.bout]; tip(e, `<b>${esc(full(team))}</b><br>Lost a belt shot ${esc(vs(b.game, team))}, ${score(b.game)}, on ${fmtDate(b.game.date)}`); }
   else if (d.city) {
     const s = teamStats(belt, d.city, today);
     tip(e, `<b>${esc(full(d.city))}</b><br>Had the belt ${s.reigns.length === 1 ? 'once' : `${s.reigns.length} times`} for ${plural(s.nights, 'night')}<br>${s.reigns.map(r => `${fmtDate(r.from)} to ${r.to ? fmtDate(r.to) : 'now'}`).join('<br>')}`);

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The NBA Belt</title>
-<meta name="claude:search" content="Tracks the NBA Belt, a boxing-style lineal title that passes to whoever beats the current holder. Shows the belt's path through the season on a timeline, and for any team its reigns, title shots, stats and the upcoming games where it could win the belt. Blue hero with a gold championship belt.">
+<meta name="claude:search" content="Tracks the NBA Belt, a boxing-style lineal belt that passes to whoever beats the current holder. Shows the belt's path through the season on a timeline, and for any team its reigns, belt shots, stats and the upcoming games where it could win the belt. Blue hero with a gold championship belt.">
 <meta name="description" content="Who has the NBA Belt, how it got there, and when your team can win it.">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -16,7 +16,7 @@
     <button type="button" id="menu-btn" aria-expanded="false" aria-controls="menu"><svg width="18" height="14" viewBox="0 0 18 14" aria-hidden="true"><path d="M0 1.5h18M0 7h18M0 12.5h18" stroke="currentColor" stroke-width="2.5"/></svg><span>Menu</span></button>
     <nav id="menu" aria-label="On this page" hidden>
       <a href="#top">Who has the belt</a>
-      <a href="#bout">Next title game</a>
+      <a href="#bout">Next Belt Game</a>
       <a href="#path">The path so far</a>
       <a href="#history" id="menu-team">Team history</a>
       <a href="#next" id="menu-next">When they can win it</a>
@@ -37,7 +37,7 @@
 <main hidden id="main">
   <section class="bout" id="bout" aria-labelledby="bout-h">
     <div class="bout-head wrap">
-      <h2 id="bout-h">Next title game</h2>
+      <h2 id="bout-h">Next Belt Game</h2>
       <p id="bout-when"></p>
       <p class="tv" id="bout-tv"></p>
       <p class="live" id="bout-live" aria-live="polite" hidden></p>
@@ -61,7 +61,7 @@
     <div class="key" id="key"></div>
     <div class="chart" id="chart" tabindex="0" role="group" aria-label="Timeline of belt holders. The same information is in the table below."></div>
     <details>
-      <summary>Every belt game</summary>
+      <summary>Every Belt Game</summary>
       <div class="scroll"><table id="log"></table></div>
     </details>
     <h3 class="map-h">City to city</h3>
@@ -87,7 +87,7 @@
       <dl class="tape" id="tape"></dl>
       <div class="cols">
         <div><h3>Reigns</h3><div id="reigns"></div></div>
-        <div><h3>Title shots</h3><div id="shots"></div></div>
+        <div><h3>Belt shots</h3><div id="shots"></div></div>
       </div>
     </div>
   </section>
@@ -105,7 +105,7 @@
 
   <section class="signup" id="emails" aria-labelledby="emails-h" hidden>
     <div class="wrap">
-      <h2 id="emails-h">Get an email after every belt game</h2>
+      <h2 id="emails-h">Get an email after every Belt Game</h2>
       <p class="lede">Find out who has the belt, how your team’s chances changed and when its next shot is.</p>
       <form id="signup" novalidate>
         <label>Your team <select id="signup-team" name="team"></select></label>
@@ -144,7 +144,7 @@
       </div>
       <div>
         <h3>Then betting odds take over</h3>
-        <p>When ESPN posts a moneyline for the next title game, or for either game that could follow it, that game switches from the ratings to the odds. That usually happens on game day. The note under the two teams’ chances says which one is in use.</p>
+        <p>When ESPN posts a moneyline for the next Belt Game, or for either game that could follow it, that game switches from the ratings to the odds. That usually happens on game day. The note under the two teams’ chances says which one is in use.</p>
         <p>The odds are the better guide because bookmakers and bettors react to news the ratings can’t see, like a star being ruled out that afternoon. Games further out don’t have odds yet, so they stay on the ratings.</p>
         <p>A moneyline has the bookmaker’s cut built in, so the two sides add up to more than 100%. The site scales them back down. For example, −250 and +205 work out to 71.4% and 32.8%, or 104.2% in total. Scaled to 100%, that’s 69% and 31%.</p>
         <p>The chances stop moving at tipoff. During a game they show the last odds posted before it, not the live score.</p>
