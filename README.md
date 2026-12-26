@@ -2,7 +2,7 @@
 
 Last season's champion starts with the belt. Beat the team that has it and it's yours, until the playoffs start.
 
-The site shows the belt's path through the season, each team's reigns and belt shots, and when any team can next play for it. The idea was pitched by Amado DeHoyos and introduced by Shea Serrano in [After Review](https://afterreview.substack.com/p/week-9-introducing-the-nba-belt).
+The site shows the belt's path through the season, each team's reigns and belt challenges, and when any team can next play for it. The idea was pitched by Amado DeHoyos and introduced by Shea Serrano in [After Review](https://afterreview.substack.com/p/week-9-introducing-the-nba-belt).
 
 ## Run it
 
