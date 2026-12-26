@@ -21,6 +21,9 @@ const score = g => `${Math.max(g.hs, g.as)}–${Math.min(g.hs, g.as)}`;
 
 // The site's own palette (site/style.css, light mode).
 const C = { ink: '#1b1620', soft: '#625b68', line: '#dcd7de', band: '#f1eef2', ring: '#1c46b4', champ: '#c01c27', red: '#d0202b', gold: '#e2ae3a', dark: '#1f0b07' };
+const COLUMN = 640;
+// Carries the strap in the belt picture out to both edges. The stops match where it sits in that picture.
+const STRAP = `linear-gradient(${C.ring} 25.85%,#1f0b07 25.85%,#1f0b07 27.97%,#c79a6a 27.97%,#c79a6a 28.81%,#35160f 28.81%,#35160f 71.19%,#c79a6a 71.19%,#c79a6a 72.03%,#1f0b07 72.03%,#1f0b07 74.15%,${C.ring} 74.15%)`;
 const SLAB = `'Alfa Slab One',Rockwell,'Arial Black',Georgia,serif`, SANS = `Archivo,Arial,Helvetica,sans-serif`;
 
 /** The latest belt game as an email for every team, or null before the first one. `pictures` is the folder holding this game's images, if they exist. */
@@ -51,8 +54,10 @@ export function buildUpdates(season, pictures = null) {
   const p = (x, style = '') => { say(x); return `<p style="margin:0 0 10px;${style}">${esc(x)}</p>`; };
   const h2 = (x, style = '') => { say('', x.toUpperCase()); return `<h2 class="h2" style="margin:0 0 10px;font:bold 32px/1.08 ${SLAB};${style}">${esc(x)}</h2>`; };
   const h3 = x => { say('', x); return `<h3 style="margin:30px 0 10px;font:bold 19px/1.3 ${SANS}">${esc(x)}</h3>`; };
-  const section = (html, bg = '#ffffff', style = '') => `<tr><td class="pad" bgcolor="${bg}" style="background:${bg};padding:38px 32px;${style}">${html}</td></tr>`;
   const table = (rows, more = '') => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;${more}">${rows}</table>`;
+  // Colors run edge to edge; what's in them stays in a readable column.
+  const column = html => `<table role="presentation" align="center" width="100%" cellpadding="0" cellspacing="0" style="max-width:${COLUMN}px;margin:0 auto;font:inherit;color:inherit"><tr><td>${html}</td></tr></table>`;
+  const section = (html, bg = '#ffffff', style = '') => `<tr><td class="pad" bgcolor="${bg}" style="background:${bg};padding:38px 24px;${style}">${column(html)}</td></tr>`;
   const picture = (name, alt, style = '') => (pictures ? `<img src="${pictures}/${name}.jpg" width="640" alt="${esc(alt)}" style="display:block;width:100%;height:auto;border:0;${style}">` : '');
   const card = (color, title, big, lines) => {
     say('', title, big, ...lines);
@@ -74,7 +79,7 @@ export function buildUpdates(season, pictures = null) {
     if (!t) return section(h2('The season is over', 'text-align:center') + p(`That was the last belt game of the season. ${The(winner)} finish with the belt.`, 'text-align:center;font-size:18px'));
     const g = t.next, h = belt.holder, c = t.challenger, info = season.preview?.[g.id], odds = info?.odds;
     const home = homeWinChance(g, elo), kp = Math.min(99, Math.max(1, Math.round((g.home === h ? home : 1 - home) * 100)));
-    const F = { [h]: teamForm(season, h), [c]: teamForm(season, c) }, S = { [h]: teamStats(belt, h, date), [c]: teamStats(belt, c, date) };
+    const F = { [h]: teamForm(season, h), [c]: teamForm(season, c) };
     let html = section(h2('Next title game') + p(`${when(g.tip)}${info?.venue ? `, at ${info.venue} in ${info.city}` : `, in ${city(g.home)}`}`, 'font-size:18px') + p(tv(g), 'font-size:18px;margin-bottom:0;font-weight:bold'), '#ffffff', 'text-align:center;padding-bottom:28px');
 
     const corner = (x, role, n, verb, bg, align) => {
@@ -85,13 +90,12 @@ export function buildUpdates(season, pictures = null) {
       table(`<tr><td width="${kp}%" height="10" bgcolor="${C.champ}" style="font-size:0;line-height:10px;border-top:4px solid #ffffff;border-right:2px solid #ffffff">&nbsp;</td><td width="${100 - kp}%" height="10" bgcolor="${C.ring}" style="font-size:0;line-height:10px;border-top:4px solid #ffffff;border-left:2px solid #ffffff">&nbsp;</td></tr>`)}</td></tr>`;
 
     const source = g.line != null ? `Chances from the ${odds.book} moneyline, with the bookmaker’s cut taken out.` : 'Chances from the site’s team ratings. The site switches to the betting line once one is posted.';
-    const rows = [['Record', x => F[x].record], ['At home / away', x => `${F[x].home} / ${F[x].away}`], ['Last 10', x => F[x].last10], ['Streak', x => F[x].streak], ['Points scored', x => F[x].scored.toFixed(1)], ['Points allowed', x => F[x].allowed.toFixed(1)], ['Nights with the belt', x => S[x].nights], ['Title shots won', x => `${S[x].shotsWon} of ${S[x].shots.length}`]];
     const versus = lines => {
       say(...lines.map(([l, a, b]) => `${l}: ${nick(h)} ${a}, ${nick(c)} ${b}`));
       const td = (x, more) => `<td align="center" style="border-bottom:1px solid ${C.line};padding:9px 4px;${more}">${esc(x)}</td>`;
       return table(`<tr>${td(nick(h), 'font-weight:bold')}${td('', '')}${td(nick(c), 'font-weight:bold')}</tr>${lines.map(([l, a, b]) => `<tr>${td(a, 'font-weight:bold;font-size:17px')}${td(l, `color:${C.soft};font-size:15px`)}${td(b, 'font-weight:bold;font-size:17px')}</tr>`).join('')}`, 'table-layout:fixed');
     };
-    let body = p(source, `color:${C.soft};font-size:15px;text-align:center`) + h3('Tale of the tape') + versus(rows.map(([l, f]) => [l, f(h), f(c)]));
+    let body = p(source, `color:${C.soft};font-size:15px;text-align:center`);
     if (odds) {
       const side = x => (x === g.home ? 'home' : 'away'), none = 'Not posted';
       body += h3('Betting line') + versus([
@@ -191,11 +195,11 @@ export function buildUpdates(season, pictures = null) {
     }
     text = [headline, result];
     if (chance) say(chance);
-    const hero = `<tr><td bgcolor="${C.ring}" align="center" style="background:${C.ring};color:#ffffff;padding:26px 0 30px"><h1 class="h1" style="margin:0;padding:0 24px;font:bold 34px/1.1 ${SLAB}">${esc(headline)}</h1>${picture('belt', `The belt: ${The(belt.holder)} have it`, 'margin:16px 0')}<p class="status" style="margin:12px 24px 0;font-size:19px;line-height:1.4">${esc(result)}${chance ? `<br>${esc(chance)}` : ''}</p></td></tr>`;
+    const hero = `<tr><td bgcolor="${C.ring}" align="center" style="background:${C.ring};color:#ffffff;padding:26px 0 30px"><h1 class="h1" style="margin:0;padding:0 24px;font:bold 34px/1.1 ${SLAB}">${esc(headline)}</h1>${pictures ? `<div style="margin:16px 0;background-image:${STRAP}">${picture('belt', `The belt: ${The(belt.holder)} have it`, `max-width:${COLUMN}px;margin:0 auto`)}</div>` : ''}<p class="status" style="max-width:${COLUMN}px;margin:12px auto 0;padding:0 24px;font-size:19px;line-height:1.4">${esc(result)}${chance ? `<br>${esc(chance)}` : ''}</p></td></tr>`;
     const body = nextGame() + pathSoFar() + history(team, s) + ahead(team, o);
     const foot = 'You’re getting this because you signed up at playforthebelt.com. Replies aren’t read.';
     say('', `See it all on the site: ${url}`, '', foot, 'Unsubscribe: {{unsubscribe}}');
-    const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><title>${esc(headline)}</title><style>@font-face{font-family:'Alfa Slab One';src:url(${SITE}/fonts/alfa-slab-one.woff2) format('woff2');font-weight:400 900}@font-face{font-family:Archivo;src:url(${SITE}/fonts/archivo.woff2) format('woff2');font-weight:100 900}:root{color-scheme:light only}@media(max-width:560px){.pad{padding:32px 18px!important}.h1{font-size:28px!important}.h2{font-size:28px!important}.status{font-size:17px!important}.corner{padding:18px 14px!important;font-size:14px!important}.nick{font-size:20px!important}.pc{font-size:48px!important}.stat{font-size:31px!important}.big{font-size:22px!important}}</style></head><body style="margin:0;padding:0;background:${C.band};color:${C.ink}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${C.band}"><tr><td align="center"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:640px;background:#ffffff;color:${C.ink};font:16px/1.5 ${SANS}"><tr><td bgcolor="${C.dark}" style="background:${C.dark};padding:14px 20px">${table(`<tr><td style="color:#ffffff;font:bold 23px/1.2 ${SLAB}">The NBA Belt</td><td align="right"><a href="${url}" style="display:inline-block;color:#ffffff;border:2px solid #c79a6a;padding:7px 14px;font-weight:bold;text-decoration:none">Open the site</a></td></tr>`)}</td></tr>${hero}${body}<tr><td class="pad" style="border-top:1px solid ${C.line};padding:26px 32px 34px;font-size:14px;color:${C.soft}">${esc(foot)} <a href="{{unsubscribe}}" style="color:${C.soft}">Unsubscribe</a></td></tr></table></td></tr></table></body></html>`;
+    const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><title>${esc(headline)}</title><style>@font-face{font-family:'Alfa Slab One';src:url(${SITE}/fonts/alfa-slab-one.woff2) format('woff2');font-weight:400 900}@font-face{font-family:Archivo;src:url(${SITE}/fonts/archivo.woff2) format('woff2');font-weight:100 900}:root{color-scheme:light only}@media(max-width:560px){.pad{padding:32px 18px!important}.h1{font-size:28px!important}.h2{font-size:28px!important}.status{font-size:17px!important}.corner{padding:18px 14px!important;font-size:14px!important}.nick{font-size:20px!important}.pc{font-size:48px!important}.stat{font-size:31px!important}.big{font-size:22px!important}}</style></head><body style="margin:0;padding:0;background:#ffffff;color:${C.ink}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff"><tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;color:${C.ink};font:16px/1.5 ${SANS}"><tr><td bgcolor="${C.dark}" style="background:${C.dark};padding:14px 24px">${column(table(`<tr><td style="color:#ffffff;font:bold 23px/1.2 ${SLAB}">The NBA Belt</td><td align="right"><a href="${url}" style="display:inline-block;color:#ffffff;border:2px solid #c79a6a;padding:7px 14px;font-weight:bold;text-decoration:none">Open the site</a></td></tr>`))}</td></tr>${hero}${body}<tr><td class="pad" style="border-top:1px solid ${C.line};padding:26px 24px 34px;font-size:14px;color:${C.soft}">${column(`${esc(foot)} <a href="{{unsubscribe}}" style="color:${C.soft}">Unsubscribe</a>`)}</td></tr></table></td></tr></table></body></html>`;
     teams[team] = { name: nick(team), subject: headline, html, text: text.join('\n') };
   }
   return { id: game.id, date, teams };
