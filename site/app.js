@@ -1,4 +1,4 @@
-import { replay, teamStats, outlook, ratings, reignNights, opponentOf, winnerOf, daysBetween, titleGames, teamForm, homeWinChance } from './belt.js';
+import { replay, teamStats, outlook, ratings, reignNights, opponentOf, winnerOf, daysBetween, titleGames, teamForm, homeWinChance, milesBetween } from './belt.js';
 import { SCOREBOARD, gameFrom, previewFrom, mergePreview, lineChance } from './espn.js';
 import { land, borders, neighbors, cities } from './map.js';
 
@@ -145,7 +145,7 @@ function drawPath() {
   if (!lanes.includes(team)) lanes.push(team);
   const days = Math.max(1, daysBetween(start, end));
   const LH = 34, NAME = 116, PAD = 16, TOP = 26;
-  const W = Math.max($('chart').clientWidth - NAME, days * 11 + PAD * 2);
+  const W = Math.max($('chart').clientWidth - NAME, globalThis.BELT_FIT ? 0 : days * 11 + PAD * 2); // BELT_FIT: see scripts/pictures.mjs
   const H = TOP + lanes.length * LH + 8;
   const x = d => PAD + (daysBetween(start, d) / days) * (W - PAD * 2);
   const y = t => TOP + lanes.indexOf(t) * LH + LH / 2;
@@ -216,10 +216,7 @@ const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ease = t => t * t * (3 - 2 * t);
 // Which side of its circle each label sits on, so neighbors don't collide.
 const LABEL = { NYK: 'tr', BKN: 'r', PHI: 'r', WAS: 'b', BOS: 'r', CHA: 'r', MIA: 'r', ORL: 'r', TOR: 't', CLE: 'b', DET: 'l', ATL: 'b', IND: 'b', LAL: 't', LAC: 'b', SAC: 't', MIL: 't' };
-const miles = (a, b) => {
-  const [x1, y1, x2, y2] = [...cities[a].lonlat, ...cities[b].lonlat].map(v => (v * Math.PI) / 180);
-  return 7918 * Math.asin(Math.sqrt(Math.sin((y2 - y1) / 2) ** 2 + Math.cos(y1) * Math.cos(y2) * Math.sin((x2 - x1) / 2) ** 2));
-};
+const miles = (a, b) => milesBetween(cities[a], cities[b]);
 
 function drawMap() {
   const all = belt.reigns, last = all.length - 1, spot = Math.min(step ?? last, last);

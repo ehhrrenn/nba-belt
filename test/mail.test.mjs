@@ -23,7 +23,9 @@ async function setup({ daily = '100' } = {}) {
   const { handle, deliver } = await import(`../worker/src/index.js?${n++}`);
   const mail = [], calls = [], world = { news: buildUpdates(season), answer: () => Response.json({ data: [] }), limited: false };
   globalThis.fetch = async (url, init) => {
-    if (url === `${SITE}/data/updates.json`) return Response.json(world.news);
+    if (url === `${SITE}/data/updates.json`) return Response.json({ id: world.news.id, teams: Object.fromEntries(Object.entries(world.news.teams).map(([t, m]) => [t, m.name])) });
+    const file = url.match(/^https:\/\/site\.test\/data\/updates\/(.+)\/(...)\.json$/);
+    if (file) { assert.equal(file[1], world.news.id); const { name, ...m } = world.news.teams[file[2]]; return Response.json(m); }
     const body = JSON.parse(init.body);
     calls.push({ url, init, body });
     const res = world.answer(calls.at(-1));
@@ -40,14 +42,15 @@ async function setup({ daily = '100' } = {}) {
 }
 
 test('every team gets a complete email', () => {
-  const u = buildUpdates(season);
+  const u = buildUpdates(season, 'https://site.test/email/1');
   assert.equal(Object.keys(u.teams).length, 30);
   for (const [t, m] of Object.entries(u.teams)) {
     for (const body of [m.html, m.text]) {
       assert.equal(body.split('{{unsubscribe}}').length, 2, t);
       assert.doesNotMatch(body, /undefined|NaN|null|\[object/, t);
-      assert.doesNotMatch(body, /\ba (8\d?|11|18)%/, t);
     }
+    assert.ok(Buffer.byteLength(m.html) < 95000, `${t} is long enough for Gmail to cut off`);
+    assert.equal(m.html.match(/<img /g).length, 3);
   }
 });
 

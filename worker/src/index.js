@@ -4,7 +4,7 @@
 // Unsubscribing deletes the address.
 
 const HOUR = 3600000, DAY = 24 * HOUR;
-const BATCH = 50;          // emails per run, which keeps each run inside the free plan's time limit
+const BATCH = 25;          // emails per run, which keeps each run inside the free plan's limits
 const CONFIRMS_A_DAY = 30; // so a flood of sign-ups can't use up the day's emails
 const STALE = 3 * DAY;     // older news than this isn't worth sending
 
@@ -21,16 +21,17 @@ const tables = db => (ready ??= db.batch([
 const sentOn = async (db, day) => (await db.prepare('SELECT confirms, updates FROM sent WHERE day = ?').bind(day).first()) ?? { confirms: 0, updates: 0 };
 const count = (db, day, confirms, updates) => db.prepare('INSERT INTO sent (day, confirms, updates) VALUES (?1, ?2, ?3) ON CONFLICT (day) DO UPDATE SET confirms = confirms + ?2, updates = updates + ?3').bind(day, confirms, updates);
 
-async function latest(env) {
-  const res = await fetch(`${env.SITE}/data/updates.json`);
-  if (!res.ok) throw new Error(`updates.json answered ${res.status}`);
-  return res.json();
+async function read(env, file) {
+  const res = await fetch(`${env.SITE}/data/${file}`);
+  if (!res.ok) throw new Error(`${file} answered ${res.status}`);
+  return res.text();
 }
+const latest = async env => JSON.parse(await read(env, 'updates.json'));
 
 const resend = (env, path, body, headers = {}) => fetch(`https://api.resend.com${path}`, {
   method: 'POST',
   headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json', ...headers },
-  body: JSON.stringify(body),
+  body: typeof body === 'string' ? body : JSON.stringify(body),
 });
 
 /* ---------- web requests ---------- */
@@ -69,7 +70,7 @@ async function subscribe(request, env, now) {
   const n = await sentOn(db, day);
   if (n.confirms >= CONFIRMS_A_DAY || n.confirms + n.updates >= Number(env.DAILY_LIMIT)) return json(env, 503, { error: 'Sign-ups are full for today. Try again tomorrow.' });
 
-  const token = old?.token ?? crypto.randomUUID(), name = teams[team].name, link = `${env.SELF}/confirm?t=${token}`;
+  const token = old?.token ?? crypto.randomUUID(), name = teams[team], link = `${env.SELF}/confirm?t=${token}`;
   const res = await resend(env, '/emails', {
     from: env.FROM, to: [email], subject: `Confirm your ${name} belt updates`,
     text: `Confirm that you want an email about the ${name} after every NBA Belt game:\n${link}\n\nIf you didn’t ask for this, ignore it and you won’t hear from us again.`,
@@ -98,7 +99,7 @@ async function linked(request, env, url, now) {
     return page(env, 'Stop belt updates?', `<p>This deletes your email address from the list.</p>${button('Unsubscribe')}`);
   }
   if (!who) return page(env, 'This link has expired', '<p>Sign up again to get a new one.</p>', 404);
-  const name = (await latest(env))?.teams?.[who.wants]?.name ?? who.wants;
+  const name = (await latest(env))?.teams?.[who.wants] ?? who.wants;
   if (!post) return page(env, `Get ${name} belt updates?`, `<p>You’ll get one email after every belt game. Every email has an unsubscribe link.</p>${button('Yes, send me updates')}`);
   await db.prepare('UPDATE subscribers SET team = wants, confirmed_at = COALESCE(confirmed_at, ?) WHERE id = ?').bind(now, who.id).run();
   return page(env, 'You’re in', `<p>Your first ${esc(name)} update arrives after the next belt game.</p>`);
@@ -144,15 +145,17 @@ export async function deliver(env, now = Date.now()) {
   const { results: people } = await db.prepare('SELECT id, email, token, team FROM subscribers WHERE confirmed_at <= ?1 AND (last_sent IS NULL OR last_sent <> ?2) ORDER BY id LIMIT ?3').bind(current.seen_at, current.id, room).all();
   if (!people.length) return 'everyone has it';
 
-  const emails = people.filter(p => news.teams[p.team]).map(p => {
-    const { subject, html, text } = news.teams[p.team], link = `${env.SELF}/unsubscribe?t=${p.token}`;
-    return {
-      from: env.FROM, to: [p.email], subject, html: html.replace('{{unsubscribe}}', link), text: text.replace('{{unsubscribe}}', link),
-      headers: { 'List-Unsubscribe': `<${link}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
-    };
+  const known = people.filter(p => Object.hasOwn(news.teams, p.team)), wanted = [...new Set(known.map(p => p.team))];
+  const bodies = new Map(await Promise.all(wanted.map(async t => [t, await read(env, `updates/${news.id}/${t}.json`)])));
+  // Each file is already a JSON object with the subject and both versions of the email. Adding
+  // the address to it as text, rather than parsing it, saves most of the work.
+  const emails = known.map(p => {
+    const link = `${env.SELF}/unsubscribe?t=${p.token}`;
+    const own = JSON.stringify({ from: env.FROM, to: [p.email], headers: { 'List-Unsubscribe': `<${link}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } });
+    return `${own.slice(0, -1)},${bodies.get(p.team).replaceAll('{{unsubscribe}}', link).slice(1)}`;
   });
   // If a run dies after sending, the same key stops the retry from sending twice.
-  const res = await resend(env, '/emails/batch', emails, { 'Idempotency-Key': `${current.id}-${people[0].id}-${people.at(-1).id}-${people.length}`, 'x-batch-validation': 'permissive' });
+  const res = await resend(env, '/emails/batch', `[${emails.join(',')}]`, { 'Idempotency-Key': `${current.id}-${people[0].id}-${people.at(-1).id}-${people.length}`, 'x-batch-validation': 'permissive' });
   const reply = await res.json().catch(() => null);
   // "Same key, different email" also means the first try went through.
   if (!res.ok && reply?.name !== 'invalid_idempotent_request') {

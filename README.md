@@ -32,7 +32,7 @@ Needs Node 22 and Python 3. There are no packages to install.
 
 ## Email updates
 
-`scripts/updates.mjs` writes each team's email about the latest belt game to `site/data/updates.json` on every deploy. The Cloudflare Worker in `worker/` handles sign-ups, checks that file every 10 minutes and sends new updates through Resend. The page hides the form until the Worker is up and has its key.
+`scripts/updates.mjs` writes each team's email about the latest belt game on every deploy, laid out like the site. `scripts/pictures.mjs` photographs the belt, timeline and map from the real page and keeps them in `site/email/`, so older emails don't lose their pictures. The Cloudflare Worker in `worker/` handles sign-ups, checks for a new belt game every 5 minutes and sends the updates through Resend. The page hides the form until the Worker is up and has its key.
 
 To set it up:
 

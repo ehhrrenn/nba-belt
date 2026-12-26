@@ -6,6 +6,12 @@
 const DAY = 86400000;
 export const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / DAY);
 
+/** Straight-line miles between two cities, each with a `lonlat`. */
+export function milesBetween(a, b) {
+  const [x1, y1, x2, y2] = [...a.lonlat, ...b.lonlat].map(v => (v * Math.PI) / 180);
+  return 7918 * Math.asin(Math.sqrt(Math.sin((y2 - y1) / 2) ** 2 + Math.cos(y1) * Math.cos(y2) * Math.sin((x2 - x1) / 2) ** 2));
+}
+
 const isFinal = g => g.hs != null && g.as != null;
 const involves = (g, t) => g.home === t || g.away === t;
 export const winnerOf = g => (g.hs > g.as ? g.home : g.away);
