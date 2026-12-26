@@ -19,6 +19,7 @@
       <a href="#path">The path so far</a>
       <a href="#history" id="menu-team">Team history</a>
       <a href="#next" id="menu-next">When they can win it</a>
+      <a href="#emails" id="menu-emails" hidden>Get email updates</a>
       <a href="#teams">All 30 teams</a>
       <a href="#about">How it works</a>
     </nav>
@@ -98,6 +99,21 @@
     <div class="bars" id="bars"></div>
     <div class="scroll"><table id="future"></table></div>
     <button type="button" id="more" hidden></button>
+  </section>
+
+  <section class="signup" id="emails" aria-labelledby="emails-h" hidden>
+    <div class="wrap">
+      <h2 id="emails-h">Get an email after every belt game</h2>
+      <p class="lede">Find out who has the belt, how your team’s chances changed and when its next shot is.</p>
+      <form id="signup" novalidate>
+        <label>Your team <select id="signup-team" name="team"></select></label>
+        <label>Email address <input id="signup-email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" required aria-describedby="signup-note"></label>
+        <label class="trap" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off"></label>
+        <button>Sign me up</button>
+      </form>
+      <p id="signup-note" role="status"></p>
+      <p class="fine">Your address is only used for these emails, and unsubscribing deletes it.</p>
+    </div>
   </section>
 
   <section class="wrap" id="teams" aria-labelledby="all-h">

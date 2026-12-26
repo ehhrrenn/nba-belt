@@ -1,2 +1,4 @@
 node_modules/
 dist/
+site/data/updates.json
+.wrangler/

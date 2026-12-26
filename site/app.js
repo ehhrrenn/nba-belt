@@ -370,6 +370,7 @@ function drawTeam() {
   const s = teamStats(belt, team, today), T = The(team);
   $('team-h').textContent = full(team);
   $('team').value = team;
+  if (!signupTouched) $('signup-team').value = team;
   $('menu-team').textContent = `${nick(team)} history`;
   $('menu-next').textContent = belt.holder === team ? `How ${the(team)} keep it` : `When ${the(team)} can win it`;
   let l;
@@ -569,6 +570,39 @@ function wireMenu() {
   $('bar').addEventListener('focusout', e => { if (e.relatedTarget && !$('bar').contains(e.relatedTarget)) toggle(false); });
 }
 
+/* ---------- email sign-up ---------- */
+
+const MAIL = 'https://mail.playforthebelt.com';
+let signupTouched = false;
+
+/** The form stays hidden unless the mail service answers that it's open. */
+async function wireSignup() {
+  const form = $('signup'), note = $('signup-note'), email = $('signup-email'), button = form.querySelector('button');
+  try {
+    const status = await fetch(`${MAIL}/status`, { signal: AbortSignal.timeout(10000) }).then(r => r.json());
+    if (!status.open) return;
+  } catch { return; }
+  $('emails').hidden = $('menu-emails').hidden = false;
+  $('signup-team').addEventListener('change', () => { signupTouched = true; });
+  const say = (text, bad) => { note.textContent = text; note.classList.toggle('bad', bad); email.toggleAttribute('aria-invalid', bad && !email.validity.valid); };
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!email.value.trim() || !email.validity.valid) { say('Check the email address. It should look like name@example.com.', true); email.focus(); return; }
+    button.disabled = true;
+    say('Signing you up…', false);
+    try {
+      const res = await fetch(`${MAIL}/subscribe`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(Object.fromEntries(new FormData(form))), signal: AbortSignal.timeout(20000),
+      });
+      const reply = await res.json();
+      if (res.ok) { say(`Check your inbox at ${email.value.trim()} and press the button in the email to start ${nick($('signup-team').value)} updates. If it isn’t there, look in spam.`, false); email.value = ''; }
+      else say(reply.error, true);
+    } catch { say('That didn’t go through. Check your connection and try again.', true); }
+    button.disabled = false;
+  });
+}
+
 /** Work everything out again from `season`. */
 function setup() {
   for (const g of season.games) {
@@ -631,9 +665,10 @@ async function start() {
   }
   setup();
   $('team').innerHTML = Object.keys(season.teams).sort((a, b) => (full(a) < full(b) ? -1 : 1)).map(t => `<option value="${esc(t)}">${esc(full(t))}</option>`).join('');
+  $('signup-team').innerHTML = $('team').innerHTML;
   $('updated').textContent = `${season.season} season. Schedule and scores from ${season.source}, updated ${new Date(season.updatedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}.`;
   $('main').hidden = false;
-  wireMenu(); wireMap();
+  wireMenu(); wireMap(); wireSignup();
   drawBelt(); drawBout();
   let saved; try { saved = localStorage.getItem('belt-team'); } catch {}
   const fromHash = () => location.hash.slice(1).toUpperCase();

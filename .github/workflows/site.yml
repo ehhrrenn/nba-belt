@@ -33,6 +33,8 @@ jobs:
           node-version: 22
       - name: Fetch scores and schedule
         run: node scripts/update-data.mjs
+      - name: Write the belt emails
+        run: node scripts/updates.mjs
       - run: node --test
       - name: Save new results
         run: |
