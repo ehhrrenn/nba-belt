@@ -368,6 +368,7 @@ function drawTeam() {
   $('team-h').textContent = full(team);
   $('team').value = team;
   if (!signupTouched) $('signup-team').value = team;
+  $('team-emails').textContent = `Email me ${nick(team)} updates`;
   $('menu-team').textContent = `${nick(team)} history`;
   $('menu-next').textContent = belt.holder === team ? `How ${the(team)} keep it` : `When ${the(team)} can win it`;
   let l;
@@ -579,7 +580,10 @@ async function wireSignup() {
     const status = await fetch(`${MAIL}/status`, { signal: AbortSignal.timeout(10000) }).then(r => r.json());
     if (!status.open) return;
   } catch { return; }
-  $('emails').hidden = $('menu-emails').hidden = false;
+  for (const id of ['emails', 'menu-emails', 'get-emails', 'team-emails']) $(id).hidden = false;
+  const open = () => { $('emails').scrollIntoView({ behavior: 'instant' }); email.focus({ preventScroll: true }); };
+  $('get-emails').addEventListener('click', open);
+  $('team-emails').addEventListener('click', () => { signupTouched = false; $('signup-team').value = team; open(); });
   $('signup-team').addEventListener('change', () => { signupTouched = true; });
   const say = (text, bad) => { note.textContent = text; note.classList.toggle('bad', bad); email.toggleAttribute('aria-invalid', bad && !email.validity.valid); };
   form.addEventListener('submit', async e => {
