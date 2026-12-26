@@ -18,7 +18,7 @@ export const winnerOf = g => (g.hs > g.as ? g.home : g.away);
 export const opponentOf = (g, t) => (g.home === t ? g.away : g.home);
 const byTip = (a, b) => (a.tip < b.tip ? -1 : a.tip > b.tip ? 1 : a.id < b.id ? -1 : 1);
 
-/** Replay the season. Returns every belt game, every reign and what is left to play. */
+/** Replay the season. Returns every Belt Game, every reign and what is left to play. */
 export function replay(season) {
   const games = [...season.games].sort(byTip);
   let holder = season.champion;
@@ -28,7 +28,7 @@ export function replay(season) {
   for (let i = 0; i < games.length; i++) {
     const g = games[i];
     if (!involves(g, holder)) continue;
-    // Nobody knows who has the belt past an unfinished belt game.
+    // Nobody knows who has the belt past an unfinished Belt Game.
     if (!isFinal(g)) { next = i; break; }
     const challenger = opponentOf(g, holder);
     const winner = winnerOf(g);
@@ -78,7 +78,7 @@ export function teamStats(belt, team, today) {
   };
 }
 
-/** The next belt game, and the belt game that follows it for each possible winner. */
+/** The next Belt Game, and the Belt Game that follows it for each possible winner. */
 export function titleGames(belt) {
   const after = (t, i) => belt.remaining.slice(i).find(g => involves(g, t) && !isFinal(g)) ?? null;
   const next = after(belt.holder, 0);
@@ -159,7 +159,7 @@ export function homeWinChance(g, r) {
  * odds (for the given win chances), with no simulation needed.
  *
  * `opportunities` are the team's games in which the opponent could be the holder.
- * `route` is the likeliest chain of belt games that puts the belt there without
+ * `route` is the likeliest chain of Belt Games that puts the belt there without
  * the team itself having won it back first.
  */
 export function outlook(season, belt, team, r = ratings(season)) {

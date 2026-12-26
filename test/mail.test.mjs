@@ -61,7 +61,7 @@ test('emails hold up at every point in the season', () => {
     if (u) for (const m of Object.values(u.teams)) assert.doesNotMatch(m.text, /undefined|NaN|null/);
   }
   const over = buildUpdates({ ...season, preview: {}, games: season.games.map(g => (g.hs == null || g.tip > last ? { ...g, hs: 101, as: 99 } : g)) });
-  assert.match(over.teams.BOS.text, /last belt game of the season/);
+  assert.match(over.teams.BOS.text, /last Belt Game of the season/);
   assert.equal(buildUpdates({ ...season, games: season.games.map(g => ({ ...g, hs: null, as: null })) }), null);
 });
 
@@ -102,7 +102,7 @@ test('a second sign-up changes the team only once confirmed, without a second em
   assert.equal(x.people().length, 1);
 });
 
-test('each belt game is sent once, to people who had confirmed', async () => {
+test('each Belt Game is sent once, to people who had confirmed', async () => {
   const x = await setup();
   await x.join('a@b.com', 'BOS'); await x.join('c@d.com', 'LAL');
   await x.sub('waiting@b.com');
@@ -166,7 +166,7 @@ test('sign-ups never confirmed are deleted after a week', async () => {
   await x.deliver(T0 + 8 * DAY); assert.equal(x.people().length, 0);
 });
 
-test('score updates start hourly on game nights and faster as a belt game ends', async () => {
+test('score updates start hourly on game nights and faster as a Belt Game ends', async () => {
   const x = await setup(), at = (h, m = 0, day = 28) => Date.UTC(2026, 11, day, h, m);
   assert.equal(await x.refresh(at(1)), 'no token');
   Object.assign(x.env, { GITHUB_TOKEN: 't', REPO: 'o/r' });

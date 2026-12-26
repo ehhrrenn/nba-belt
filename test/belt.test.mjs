@@ -19,7 +19,7 @@ test('belt moves only when the holder loses', () => {
   assert.deepEqual([s.shots.length, s.shotsWon], [1, 0]);
 });
 
-test('replay stops at an unfinished belt game', () => {
+test('replay stops at an unfinished Belt Game', () => {
   const b = replay(mk([g('2026-01-01', 'B', 'A'), g('2026-01-02', 'C', 'A', 101, 100)]));
   assert.equal(b.holder, 'A');
   assert.equal(b.remaining.length, 2);
@@ -39,7 +39,7 @@ test('odds follow every branch', () => {
   near(a.defenses[0].chance, 1);
 });
 
-test('title games follow each possible winner', () => {
+test('Belt Games follow each possible winner', () => {
   const b = replay(mk([g('2026-01-01', 'B', 'A'), g('2026-01-02', 'C', 'D'), g('2026-01-03', 'C', 'B'), g('2026-01-04', 'D', 'A')]));
   const t = titleGames(b);
   assert.deepEqual([t.next.date, t.challenger, t.ifKept.date, t.ifTaken.date], ['2026-01-01', 'B', '2026-01-04', '2026-01-03']);
@@ -79,7 +79,7 @@ test('reads lines and TV from ESPN', () => {
   assert.equal(mergePreview(p, none).odds, p.odds);
 });
 
-// Every belt game through Dec 22, 2026 as logged in the AFTER REVIEW column that introduced the belt.
+// Every Belt Game through Dec 22, 2026 as logged in the AFTER REVIEW column that introduced the belt.
 const COLUMN = `10-20 PHI>NYK 10-22 PHI=CLE 10-24 PHI=MIL 10-25 DET>PHI 10-27 NYK>DET 10-28 NYK=CHI 10-30 PHI>NYK
 10-31 PHI=CHA 11-02 PHI=CHI 11-04 PHI=DET 11-06 CLE>PHI 11-07 NYK>CLE 11-10 NYK=MIL 11-11 CLE>NYK 11-13 MIA>CLE
 11-14 MIA=DET 11-16 MIA=HOU 11-18 MIA=MIL 11-22 MIA=OKC 11-25 PHI>MIA 11-27 PHI=IND 11-28 HOU>PHI 11-30 HOU=LAL

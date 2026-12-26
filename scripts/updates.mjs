@@ -1,4 +1,4 @@
-// Writes the email about the latest belt game, once for each team, laid out like the site.
+// Writes the email about the latest Belt Game, once for each team, laid out like the site.
 // site/data/updates.json says which game is latest; site/data/updates/<game>/<team>.json holds each email.
 // The mail service in worker/ picks them up from the live site and sends them.
 import { readFile, writeFile, mkdir, rm } from 'node:fs/promises';
@@ -26,7 +26,7 @@ const COLUMN = 640;
 const STRAP = `linear-gradient(${C.ring} 25.85%,#1f0b07 25.85%,#1f0b07 27.97%,#c79a6a 27.97%,#c79a6a 28.81%,#35160f 28.81%,#35160f 71.19%,#c79a6a 71.19%,#c79a6a 72.03%,#1f0b07 72.03%,#1f0b07 74.15%,${C.ring} 74.15%)`;
 const SLAB = `'Alfa Slab One',Rockwell,'Arial Black',Georgia,serif`, SANS = `Archivo,Arial,Helvetica,sans-serif`;
 
-/** The latest belt game as an email for every team, or null before the first one. `pictures` is the folder holding this game's images, if they exist. */
+/** The latest Belt Game as an email for every team, or null before the first one. `pictures` is the folder holding this game's images, if they exist. */
 export function buildUpdates(season, pictures = null) {
   const games = season.games.map(g => {
     const line = lineChance(season.preview?.[g.id]?.odds);
@@ -76,11 +76,11 @@ export function buildUpdates(season, pictures = null) {
   };
 
   function nextGame() {
-    if (!t) return section(h2('The season is over', 'text-align:center') + p(`That was the last belt game of the season. ${The(winner)} finish with the belt.`, 'text-align:center;font-size:18px'));
+    if (!t) return section(h2('The season is over', 'text-align:center') + p(`That was the last Belt Game of the season. ${The(winner)} finish with the belt.`, 'text-align:center;font-size:18px'));
     const g = t.next, h = belt.holder, c = t.challenger, info = season.preview?.[g.id], odds = info?.odds;
     const home = homeWinChance(g, elo), kp = Math.min(99, Math.max(1, Math.round((g.home === h ? home : 1 - home) * 100)));
     const F = { [h]: teamForm(season, h), [c]: teamForm(season, c) };
-    let html = section(h2('Next title game') + p(`${when(g.tip)}${info?.venue ? `, at ${info.venue} in ${info.city}` : `, in ${city(g.home)}`}`, 'font-size:18px') + p(tv(g), 'font-size:18px;margin-bottom:0;font-weight:bold'), '#ffffff', 'text-align:center;padding-bottom:28px');
+    let html = section(h2('Next Belt Game') + p(`${when(g.tip)}${info?.venue ? `, at ${info.venue} in ${info.city}` : `, in ${city(g.home)}`}`, 'font-size:18px') + p(tv(g), 'font-size:18px;margin-bottom:0;font-weight:bold'), '#ffffff', 'text-align:center;padding-bottom:28px');
 
     const corner = (x, role, n, verb, bg, align) => {
       say(`${role}: ${The(x)} (${F[x].record}), ${n}% ${verb}`);
@@ -105,7 +105,7 @@ export function buildUpdates(season, pictures = null) {
     }
     const branch = [[h, t.ifKept, kp, 'keep it'], [c, t.ifTaken, 100 - kp, 'take it']].filter(b => b[1]).sort((a, b) => b[2] - a[2]);
     if (branch.length) {
-      body += h3('The title game after that');
+      body += h3('The Belt Game after that');
       if (branch.length === 2 && branch[0][1] === branch[1][1]) body += card(C.gold, 'Whoever wins', `${day(branch[0][1].date)} in ${city(branch[0][1].home)}`, ['They play again next, so this one’s for the belt either way.', tv(branch[0][1])]);
       else body += branch.map(([w, x, n, verb], i) => card(i ? C.line : C.gold, `${i ? 'Otherwise' : 'Most likely'}, ${n}%`, `${nick(x.away)} at ${nick(x.home)}, ${day(x.date)}`, [`If ${the(w)} ${verb}. ${tv(x)}`])).join('');
     }
@@ -115,7 +115,7 @@ export function buildUpdates(season, pictures = null) {
   function pathSoFar() {
     const holders = new Set(belt.reigns.map(r => r.team)), missed = new Set(belt.bouts.map(b => b.challenger).filter(x => !holders.has(x))), waiting = 30 - holders.size - missed.size;
     const longest = belt.reigns.reduce((m, r) => (reignNights(r, date) > reignNights(m, date) ? r : m));
-    let html = h2('The path so far') + p(`${plural(belt.bouts.length, 'belt game')}, ${plural(belt.reigns.length - 1, 'title change')}, ${plural(holders.size, 'different holder')}. The longest reign is ${the(longest.team)}’${nick(longest.team).endsWith('s') ? '' : 's'} ${plural(reignNights(longest, date), 'night')} starting ${short(longest.from)}. ${plural(missed.size, 'team')} had a shot and missed; ${plural(waiting, 'team')} ${waiting === 1 ? 'hasn’t' : 'haven’t'} had one yet.`, 'font-size:18px') +
+    let html = h2('The path so far') + p(`${plural(belt.bouts.length, 'Belt Game')}, ${plural(belt.reigns.length - 1, 'belt change')}, ${plural(holders.size, 'different holder')}. The longest reign is ${the(longest.team)}’${nick(longest.team).endsWith('s') ? '' : 's'} ${plural(reignNights(longest, date), 'night')} starting ${short(longest.from)}. ${plural(missed.size, 'team')} challenged and lost; ${plural(waiting, 'team')} ${waiting === 1 ? 'hasn’t' : 'haven’t'} challenged yet.`, 'font-size:18px') +
       picture('path', 'Timeline of every team that has held the belt this season', 'margin-top:18px');
     const trips = belt.reigns.slice(1).map(r => ({ from: r.wonFrom, to: r.team, n: milesBetween(cities[r.wonFrom], cities[r.team]) }));
     if (trips.length) {
@@ -131,16 +131,16 @@ export function buildUpdates(season, pictures = null) {
       s.isHolder ? `${T} have the belt right now. This is ${s.reigns.length === 1 ? 'their first reign' : `reign number ${s.reigns.length}`} of the season.`
       : winner === team ? `${T} have the belt.`
       : loser === team && changed ? `${T} lost the belt after ${plural(reignNights(last, date), 'night')}.`
-      : loser === team ? `${T} missed their shot at the belt. They’ve now won ${s.shotsWon} of ${plural(s.shots.length, 'title shot')} this season.`
+      : loser === team ? `${T} lost their challenge for the belt. They’ve now won ${s.shotsWon} of ${plural(s.shots.length, 'challenge')} this season.`
       : last ? `${T} last held the belt on ${short(last.to)}, when ${the(last.lostTo)} took it.`
-      : s.shots.length ? `${T} have had ${plural(s.shots.length, 'shot')} at the belt this season and haven’t won it yet.`
+      : s.shots.length ? `${T} have challenged for the belt ${s.shots.length === 1 ? 'once' : `${s.shots.length} times`} this season and haven’t won it yet.`
       : `${T} haven’t held the belt or played for it this season.`, 'font-size:18px');
     const total = Math.max(1, daysBetween(belt.games[0].date, date)), top = l => l.filter(x => x[1] === l[0][1]).map(x => nick(x[0])).join(', ');
     const tiles = [
       [s.nights, 'nights held', s.nights ? `${pct(s.nights / total)} of the season so far` : ''],
       [s.reigns.length, s.reigns.length === 1 ? 'reign' : 'reigns', s.reigns.length ? `longest ${plural(s.longest, 'night')}` : ''],
       [s.defenses, s.defenses === 1 ? 'successful defense' : 'successful defenses', s.defenses ? `most in one reign: ${s.mostDefenses}` : ''],
-      [`${s.shotsWon}/${s.shots.length}`, 'title shots won', s.shots.length > s.shotsWon ? `${s.shots.length - s.shotsWon} lost` : ''],
+      [`${s.shotsWon}/${s.shots.length}`, 'challenges won', s.shots.length > s.shotsWon ? `${s.shots.length - s.shotsWon} lost` : ''],
     ];
     if (s.wonFrom.length) tiles.push([s.wonFrom[0][1] + '×', 'took it most from', top(s.wonFrom)]);
     if (s.lostTo.length) tiles.push([s.lostTo[0][1] + '×', 'lost it most to', top(s.lostTo)]);
@@ -154,7 +154,7 @@ export function buildUpdates(season, pictures = null) {
     const [reigns, someReigns] = recent(s.reigns, 3), [shots, someShots] = recent(s.shots, 3);
     if (reigns.length) html += h3(`Reigns${someReigns}`) + items(reigns.map(r => [`${short(r.from)} to ${r.to ? short(r.to) : 'now'}`, plural(reignNights(r, date), 'night'),
       `${r.wonFrom ? `Beat ${the(r.wonFrom)} ${score(r.wonIn)} to win it. ` : 'Started the season with it as champions. '}${r.defenses.length ? `Defended it against ${list(r.defenses.map(b => the(b.challenger)))}. ` : 'No defenses. '}${r.lostTo ? `Lost it to ${the(r.lostTo)} ${score(r.lostIn)}.` : 'Still holding it.'}`]));
-    if (shots.length) html += h3(`Title shots${someShots}`) + items(shots.map(b => [`${short(b.game.date)} ${vs(b.game, team)}`, b.changed ? 'Won the belt' : 'Lost', `${score(b.game)}. ${The(b.holder)} were holding it.`]));
+    if (shots.length) html += h3(`Belt challenges${someShots}`) + items(shots.map(b => [`${short(b.game.date)} ${vs(b.game, team)}`, b.changed ? 'Won the belt' : 'Lost', `${score(b.game)}. ${The(b.holder)} were holding it.`]));
     return section(html, C.band);
   }
 
@@ -171,8 +171,8 @@ export function buildUpdates(season, pictures = null) {
     if (!ops.length) return section(html + p('They have no games left where they could play for it.'));
     const shot = (title, x, color) => card(color, title, `${day(x.game.date)} ${vs(x.game, team)}`, [`${x.chance >= 0.9995 ? `${The(x.opponent)} have the belt, so this one is definitely for it.` : `Chance ${the(x.opponent)} have the belt by then: ${pct(x.chance)}.`} Chance ${the(team)} win the game: ${pct(x.win)}.`]);
     const second = ops.slice(1).reduce((m, x) => (!m || x.chance > m.chance ? x : m), null);
-    html += shot('Earliest possible shot', ops[0], C.red);
-    if (second) html += shot(second.chance > ops[0].chance ? 'Most likely shot' : 'Next best shot', second, C.gold);
+    html += shot('Earliest chance', ops[0], C.red);
+    if (second) html += shot(second.chance > ops[0].chance ? 'Most likely chance' : 'Next best chance', second, C.gold);
     const cell = (x, i, more = '') => `<td align="${i ? 'right' : 'left'}" style="border-bottom:1px solid ${C.line};padding:9px ${i === 3 ? 0 : 8}px 9px 0;font-size:15px;${more}">${esc(x)}</td>`;
     html += h3('Games that could be for the belt') + table(`<tr>${['Game', 'For the belt', `${nick(team)} win`, 'Take the belt'].map((x, i) => cell(x, i, `font-weight:bold;color:${C.soft}`)).join('')}</tr>${ops.slice(0, 5).map(x => {
       const row = [`${day(x.game.date)} ${vs(x.game, team)}`, pct(x.chance), pct(x.win), pct(x.chance * x.win)];
@@ -215,5 +215,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     await mkdir(new URL(`data/updates/${u.id}/`, site), { recursive: true });
     for (const [t, { subject, html, text }] of Object.entries(u.teams)) await writeFile(new URL(`data/updates/${u.id}/${t}.json`, site), JSON.stringify({ subject, html, text }));
   }
-  console.log(u ? `Emails for game ${u.id}, ${shots ? 'with' : 'without'} pictures.` : 'No belt games yet.');
+  console.log(u ? `Emails for game ${u.id}, ${shots ? 'with' : 'without'} pictures.` : 'No Belt Games yet.');
 }

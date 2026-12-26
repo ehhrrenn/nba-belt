@@ -108,7 +108,7 @@ footer{border-top:1px solid var(--line);padding-block:30px 44px;font-size:15px;c
 }
 h4{margin:16px 0 0;font-size:15px;font-weight:700}h4+.route{margin-top:9px}
 
-/* Next title game: champion in the red corner, challenger in the blue */
+/* Next Belt Game: champion in the red corner, challenger in the blue */
 .bout{--champ:#c01c27;--chal:#1c46b4;padding-top:clamp(32px,5vw,54px)}
 .bout-head{text-align:center}.bout-head p{margin:10px auto 0;font-size:18px}
 .bout-head .tv b{font-weight:750}

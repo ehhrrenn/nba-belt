@@ -65,7 +65,7 @@ async function main() {
   const teams = Object.fromEntries(Object.entries(TEAMS).map(([k, [city, name, conf]]) => [k, { city, name, conf }]));
 
   const old = await readFile(OUT, 'utf8').then(JSON.parse, () => null);
-  // Preview details for the next belt game and the two that could follow it.
+  // Preview details for the next Belt Game and the two that could follow it.
   const t = titleGames(replay({ champion, games: data.games }));
   const preview = {};
   for (const g of t ? [t.next, t.ifKept, t.ifTaken] : []) {

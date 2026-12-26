@@ -2,7 +2,7 @@
 
 Last season's champion starts with the belt. Beat the team that has it and it's yours, until the playoffs start.
 
-The site shows the belt's path through the season, each team's reigns and title shots, and when any team can next play for it. The idea was pitched by Amado DeHoyos and introduced by Shea Serrano in [After Review](https://afterreview.substack.com/p/week-9-introducing-the-nba-belt).
+The site shows the belt's path through the season, each team's reigns and belt challenges, and when any team can next play for it. The idea was pitched by Amado DeHoyos and introduced by Shea Serrano in [After Review](https://afterreview.substack.com/p/week-9-introducing-the-nba-belt).
 
 ## Run it
 
@@ -24,15 +24,15 @@ Needs Node 22 and Python 3. There are no packages to install.
 - `site/belt.js` replays the season to find every reign, then works out where the belt can go next. It walks the remaining schedule once, splitting the belt's odds between the two teams in each game, so the chances are exact for the given win probabilities.
 - Win probabilities come from an Elo rating: 60% of last season's edge carried over, then updated by each result, with home court and back-to-backs counted. The settings were tuned on 2021-22 through 2025-26. Predicting each of those seasons with settings tuned on the others, it picked 66.0% of winners, against 65.1% for a version without carryover or rest. Injuries and trades aren't considered.
 - `scripts/update-data.mjs` writes `site/data/season.json` from ESPN's public scoreboard.
-- The tests check the replay against the belt games listed in the column through December 22, 2026.
+- The tests check the replay against the Belt Games listed in the column through December 22, 2026.
 
-- `site/espn.js` reads ESPN's lines, TV listings and live scores. The page also calls ESPN directly, so the next title game stays current between scheduled updates. When a moneyline is posted, it replaces the rating for that game.
+- `site/espn.js` reads ESPN's lines, TV listings and live scores. The page also calls ESPN directly, so the next Belt Game stays current between scheduled updates. When a moneyline is posted, it replaces the rating for that game.
 
 - `site/map.js` holds the base map and city positions. `scripts/make-map.mjs` regenerates it.
 
 ## Email updates
 
-`scripts/updates.mjs` writes each team's email about the latest belt game on every deploy, laid out like the site. `scripts/pictures.mjs` photographs the belt, timeline and map from the real page and keeps them in `site/email/`, so older emails don't lose their pictures. The Cloudflare Worker in `worker/` handles sign-ups, checks for a new belt game every 5 minutes and sends the updates through Resend. The page hides the form until the Worker is up and has its key.
+`scripts/updates.mjs` writes each team's email about the latest Belt Game on every deploy, laid out like the site. `scripts/pictures.mjs` photographs the belt, timeline and map from the real page and keeps them in `site/email/`, so older emails don't lose their pictures. The Cloudflare Worker in `worker/` handles sign-ups, checks for a new Belt Game every 5 minutes and sends the updates through Resend. The page hides the form until the Worker is up and has its key.
 
 To set it up:
 
