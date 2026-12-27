@@ -2,7 +2,7 @@
  "season": "2026-27",
  "champion": "NYK",
  "source": "ESPN",
- "updatedAt": "2026-12-27T00:56:24.315Z",
+ "updatedAt": "2026-12-27T01:56:15.099Z",
  "teams": {
   "ATL": {
    "city": "Atlanta",
@@ -200,7 +200,13 @@
      "MNMT"
     ]
    },
-   "odds": null
+   "odds": {
+    "book": "Draft Kings",
+    "home": -511,
+    "away": 389,
+    "spread": -11.5,
+    "total": 228.5
+   }
   },
   "401910208": {
    "venue": "TD Garden",
@@ -690,7 +696,7 @@
   {"id":"401910187","date":"2026-12-26","tip":"2026-12-26T18:00:00.000Z","home":"WAS","away":"POR","hs":123,"as":113},
   {"id":"401910188","date":"2026-12-26","tip":"2026-12-26T20:30:00.000Z","home":"ATL","away":"CHA","hs":107,"as":111},
   {"id":"401910189","date":"2026-12-26","tip":"2026-12-26T22:00:00.000Z","home":"UTA","away":"IND","hs":114,"as":118},
-  {"id":"401910190","date":"2026-12-26","tip":"2026-12-26T23:00:00.000Z","home":"BKN","away":"NOP","hs":null,"as":null},
+  {"id":"401910190","date":"2026-12-26","tip":"2026-12-26T23:00:00.000Z","home":"BKN","away":"NOP","hs":113,"as":110},
   {"id":"401910191","date":"2026-12-26","tip":"2026-12-27T00:00:00.000Z","home":"ORL","away":"TOR","hs":null,"as":null},
   {"id":"401910192","date":"2026-12-26","tip":"2026-12-27T01:00:00.000Z","home":"CHI","away":"DET","hs":null,"as":null},
   {"id":"401910193","date":"2026-12-26","tip":"2026-12-27T01:00:00.000Z","home":"DAL","away":"PHX","hs":null,"as":null},
