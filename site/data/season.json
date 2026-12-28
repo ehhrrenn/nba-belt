@@ -2,7 +2,7 @@
  "season": "2026-27",
  "champion": "NYK",
  "source": "ESPN",
- "updatedAt": "2026-12-28T02:21:12.521Z",
+ "updatedAt": "2026-12-28T03:16:27.433Z",
  "teams": {
   "ATL": {
    "city": "Atlanta",
@@ -198,7 +198,13 @@
     "home": [],
     "away": []
    },
-   "odds": null
+   "odds": {
+    "book": "Draft Kings",
+    "home": -416,
+    "away": 326,
+    "spread": -10.5,
+    "total": 222.5
+   }
   },
   "401910222": {
    "venue": "United Center",
@@ -697,7 +703,7 @@
   {"id":"401910198","date":"2026-12-27","tip":"2026-12-27T23:00:00.000Z","home":"NYK","away":"BKN","hs":115,"as":106},
   {"id":"401910199","date":"2026-12-27","tip":"2026-12-27T23:00:00.000Z","home":"ORL","away":"MIL","hs":113,"as":92},
   {"id":"401910200","date":"2026-12-27","tip":"2026-12-27T23:00:00.000Z","home":"SAC","away":"UTA","hs":117,"as":122},
-  {"id":"401910201","date":"2026-12-27","tip":"2026-12-28T00:00:00.000Z","home":"DET","away":"POR","hs":null,"as":null},
+  {"id":"401910201","date":"2026-12-27","tip":"2026-12-28T00:00:00.000Z","home":"DET","away":"POR","hs":104,"as":97},
   {"id":"401910202","date":"2026-12-27","tip":"2026-12-28T00:00:00.000Z","home":"SAS","away":"ATL","hs":132,"as":96},
   {"id":"401910203","date":"2026-12-27","tip":"2026-12-28T01:00:00.000Z","home":"DEN","away":"IND","hs":null,"as":null},
   {"id":"401910204","date":"2026-12-27","tip":"2026-12-28T01:30:00.000Z","home":"GSW","away":"MIN","hs":null,"as":null},
