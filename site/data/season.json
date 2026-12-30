@@ -2,7 +2,7 @@
  "season": "2026-27",
  "champion": "NYK",
  "source": "ESPN",
- "updatedAt": "2026-12-30T06:31:32.575Z",
+ "updatedAt": "2026-12-30T14:01:10.717Z",
  "teams": {
   "ATL": {
    "city": "Atlanta",
@@ -197,11 +197,11 @@
     "away": []
    },
    "odds": {
-    "book": "DraftKings",
-    "home": 433,
-    "away": -581,
-    "spread": 11.5,
-    "total": 226.5
+    "book": "Draft Kings",
+    "home": 423,
+    "away": -565,
+    "spread": 12.5,
+    "total": 225.5
    }
   },
   "401910240": {
