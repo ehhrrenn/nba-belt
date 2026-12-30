@@ -2,7 +2,7 @@
  "season": "2026-27",
  "champion": "NYK",
  "source": "ESPN",
- "updatedAt": "2026-12-30T02:40:50.392Z",
+ "updatedAt": "2026-12-30T03:01:28.600Z",
  "teams": {
   "ATL": {
    "city": "Atlanta",
@@ -196,7 +196,13 @@
     "home": [],
     "away": []
    },
-   "odds": null
+   "odds": {
+    "book": "Draft Kings",
+    "home": 433,
+    "away": -581,
+    "spread": 11.5,
+    "total": 225.5
+   }
   },
   "401910240": {
    "venue": "Delta Center",
