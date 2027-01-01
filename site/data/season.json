@@ -2,7 +2,7 @@
  "season": "2026-27",
  "champion": "NYK",
  "source": "ESPN",
- "updatedAt": "2027-01-01T00:01:11.792Z",
+ "updatedAt": "2027-01-01T01:01:09.661Z",
  "teams": {
   "ATL": {
    "city": "Atlanta",
@@ -199,7 +199,13 @@
     ],
     "away": []
    },
-   "odds": null
+   "odds": {
+    "book": "DraftKings",
+    "home": 236,
+    "away": -290,
+    "spread": 7.5,
+    "total": 223.5
+   }
   },
   "401910247": {
    "venue": "Paycom Center",
