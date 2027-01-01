@@ -2,7 +2,7 @@
  "season": "2026-27",
  "champion": "NYK",
  "source": "ESPN",
- "updatedAt": "2027-01-01T14:01:10.251Z",
+ "updatedAt": "2027-01-01T15:50:56.379Z",
  "teams": {
   "ATL": {
    "city": "Atlanta",
@@ -204,7 +204,7 @@
     "home": 278,
     "away": -348,
     "spread": 8.5,
-    "total": 226.5
+    "total": 225.5
    }
   },
   "401910247": {
