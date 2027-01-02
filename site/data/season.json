@@ -2,7 +2,7 @@
  "season": "2026-27",
  "champion": "NYK",
  "source": "ESPN",
- "updatedAt": "2027-01-02T05:01:28.315Z",
+ "updatedAt": "2027-01-02T06:01:06.704Z",
  "teams": {
   "ATL": {
    "city": "Atlanta",
@@ -201,7 +201,13 @@
     ],
     "away": []
    },
-   "odds": null
+   "odds": {
+    "book": "DraftKings",
+    "home": 110,
+    "away": -130,
+    "spread": 2.5,
+    "total": 216.5
+   }
   },
   "401910262": {
    "venue": "Mortgage Matchup Center",
