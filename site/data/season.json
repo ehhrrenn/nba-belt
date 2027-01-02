@@ -2,7 +2,7 @@
  "season": "2026-27",
  "champion": "NYK",
  "source": "ESPN",
- "updatedAt": "2027-01-02T04:41:06.088Z",
+ "updatedAt": "2027-01-02T05:01:28.315Z",
  "teams": {
   "ATL": {
    "city": "Atlanta",
@@ -188,47 +188,6 @@
   "WAS": 1330
  },
  "preview": {
-  "401910240": {
-   "venue": "Delta Center",
-   "city": "Salt Lake City",
-   "tv": {
-    "national": [],
-    "home": [
-     "KJZZ-TV",
-     "Jazz+"
-    ],
-    "away": []
-   },
-   "odds": {
-    "book": "DraftKings",
-    "home": 270,
-    "away": -336,
-    "spread": 8.5,
-    "total": 223.5
-   }
-  },
-  "401910247": {
-   "venue": "Paycom Center",
-   "city": "Oklahoma City",
-   "tv": {
-    "national": [],
-    "home": [
-     "KSBI",
-     "Thunder App"
-    ],
-    "away": [
-     "KJZZ-TV",
-     "Jazz+"
-    ]
-   },
-   "odds": {
-    "book": "DraftKings",
-    "home": -571,
-    "away": 427,
-    "spread": -11.5,
-    "total": 231.5
-   }
-  },
   "401910250": {
    "venue": "Moda Center",
    "city": "Portland",
@@ -236,6 +195,32 @@
     "national": [
      "NBA TV"
     ],
+    "home": [
+     "KUNP 16",
+     "BlazerVision"
+    ],
+    "away": []
+   },
+   "odds": null
+  },
+  "401910262": {
+   "venue": "Mortgage Matchup Center",
+   "city": "Phoenix",
+   "tv": {
+    "national": [],
+    "home": [
+     "Suns Live",
+     "Arizona's Family 3TV"
+    ],
+    "away": []
+   },
+   "odds": null
+  },
+  "401910264": {
+   "venue": "Moda Center",
+   "city": "Portland",
+   "tv": {
+    "national": [],
     "home": [
      "KUNP 16",
      "BlazerVision"
@@ -756,7 +741,7 @@
   {"id":"401910237","date":"2027-01-01","tip":"2027-01-02T00:30:00.000Z","home":"TOR","away":"LAC","hs":130,"as":95},
   {"id":"401910238","date":"2027-01-01","tip":"2027-01-02T01:00:00.000Z","home":"MIL","away":"PHI","hs":101,"as":113},
   {"id":"401910239","date":"2027-01-01","tip":"2027-01-02T01:30:00.000Z","home":"HOU","away":"DAL","hs":104,"as":114},
-  {"id":"401910240","date":"2027-01-01","tip":"2027-01-02T02:30:00.000Z","home":"UTA","away":"BOS","hs":null,"as":null},
+  {"id":"401910240","date":"2027-01-01","tip":"2027-01-02T02:30:00.000Z","home":"UTA","away":"BOS","hs":107,"as":121},
   {"id":"401910241","date":"2027-01-02","tip":"2027-01-02T18:00:00.000Z","home":"CHA","away":"CLE","hs":null,"as":null},
   {"id":"401910242","date":"2027-01-02","tip":"2027-01-02T22:00:00.000Z","home":"DEN","away":"NYK","hs":null,"as":null},
   {"id":"401910243","date":"2027-01-02","tip":"2027-01-03T00:00:00.000Z","home":"IND","away":"MIN","hs":null,"as":null},
